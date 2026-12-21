@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dodo Farm v2.6.1 - KR/EN</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    input, textarea { user-select: text; -webkit-user-select: text; }
+    html, body { margin: 0; padding: 0; width: 100vw; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; background: #3d251b; font-family: 'Noto Sans KR', sans-serif; color: #4a2416; }
+    .font-title { font-family: 'Jua', 'Noto Sans KR', sans-serif; }
+    #stage { flex: 1; width: 100%; min-height: 0; position: relative; overflow: hidden; background: #78b85c; }
+    #gameCanvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; }
+    .wood-bar { background: #e6b87c; border-color: #4a2416; box-shadow: inset 0 2px 0 #f7d9a8, inset 0 -2px 0 #ba8149; }
+    .wood-panel { background: #e6b87c; border: 2.5px solid #4a2416; box-shadow: inset 2px 2px 0 #f7d9a8, inset -2px -2px 0 #ba8149, 0 4px 0 rgba(20,10,5,.45); }
+    .cream-pill { background: #fff6e2; border: 2px solid #593224; box-shadow: inset 1.5px 1.5px 0 #fff, inset -1.5px -1.5px 0 #e3c694; }
+    .wood-btn { background: #f4d29c; border: 2px solid #4a2416; color: #4a2416; box-shadow: inset 1.5px 1.5px 0 #fff0d1, inset -1.5px -1.5px 0 #c99255, 0 2px 0 #361a0e; transition: transform .08s, background-color .12s, opacity .15s; cursor: pointer; }
+    .wood-btn:active { transform: translateY(1.5px); box-shadow: inset 1.5px 1.5px 0 #c99255, inset -1.5px -1.5px 0 #fff0d1, 0 .5px 0 #361a0e; }
+    .wood-btn.active-tool { background: #ff866b; color: #fffaf5; border-color: #4a1c14; transform: translateY(-2px); box-shadow: inset 1.5px 1.5px 0 #ffb8a8, inset -1.5px -1.5px 0 #c94c38, 0 3px 0 #36140e; }
+    .wood-btn.active-inspect { background: #5ea8e6; color: #fff; border-color: #1f4466; transform: translateY(-2px); box-shadow: inset 1.5px 1.5px 0 #9bd0ff, inset -1.5px -1.5px 0 #3678b5, 0 3px 0 #1f4466; }
+    .wood-btn-green { background: #84c76b; color: #213819; box-shadow: inset 1.5px 1.5px 0 #b7eb9f, inset -1.5px -1.5px 0 #54943f, 0 2px 0 #2b1a12; }
+    .wood-btn-red { background: #e67575; color: #fffaf5; box-shadow: inset 1.5px 1.5px 0 #ffa8a8, inset -1.5px -1.5px 0 #b34646, 0 2px 0 #2b1a12; }
+    .wood-btn-dev { background: #9b6be8; color: #fff; border-color: #3a1f66; box-shadow: inset 1.5px 1.5px 0 #c6a6ff, inset -1.5px -1.5px 0 #693cb5, 0 2px 0 #2b1a12; }
+    @keyframes sleepGlow { 0%,100%{box-shadow:0 0 0 0 rgba(255,214,102,.7),inset 1.5px 1.5px 0 #b6a6e6,0 2px 0 #2b1a12} 50%{box-shadow:0 0 12px 3px rgba(255,214,102,.95),inset 1.5px 1.5px 0 #b6a6e6,0 2px 0 #2b1a12} }
+    .sleep-ready { background: linear-gradient(180deg,#6d5aa6,#4b3a7a); color: #fff8d6; border-color: #ffe082; animation: sleepGlow 1.6s ease-in-out infinite; }
+    .next-day-btn { background: linear-gradient(180deg,#ffd166,#f4a236); color: #4a2416; border-color: #4a2416; box-shadow: inset 1.5px 1.5px 0 #fff4c2, inset -1.5px -1.5px 0 #c97b18, 0 2px 0 #361a0e; }
+    .festival-card { background: linear-gradient(180deg,#fffbe6,#fff0c2); border: 2.5px solid #d49617; box-shadow: 0 2px 8px rgba(212,150,23,.25); }
+    .map-plaque { position: absolute; transform: translate(-50%,-50%); pointer-events: auto; cursor: pointer; background: rgba(255,246,224,.96); border: 2px solid #4a2416; border-radius: 9px; padding: 3px 8px; font-family: 'Jua','Noto Sans KR',sans-serif; font-size: clamp(11px,2.8vw,14px); line-height: 1.2; color: #4a2416; white-space: nowrap; box-shadow: 0 2.5px 0 rgba(54,26,14,.5); transition: transform .1s; }
+    .map-plaque:active { transform: translate(-50%,-44%) scale(.95); }
+    .map-plaque.locked { background: rgba(235,226,212,.92); color: #7a5f50; border-color: #7a5f50; }
+    .farm-sign-wrap { position: absolute; top: 0; left: 10px; pointer-events: auto; cursor: pointer; z-index: 15; display: flex; flex-direction: column; align-items: center; transition: transform .1s; }
+    .farm-sign-wrap:active { transform: scale(.96); }
+    .farm-sign-ropes { display: flex; justify-content: space-between; width: 76%; height: 10px; }
+    .farm-sign-rope { width: 3px; height: 100%; background: linear-gradient(90deg,#5c341d,#9e673d,#4a2416); }
+    .farm-sign-board { position: relative; background: repeating-linear-gradient(180deg,#c98c53 0px,#c98c53 7px,#be7f46 7px,#be7f46 9px); border: 3px solid #4a2416; border-radius: 10px; padding: 5px 16px 6px; box-shadow: inset 0 2px 0 #ebc08a, inset 0 -3px 0 #8c5328, 0 4px 0 rgba(38,18,8,.5); display: flex; align-items: center; justify-content: center; }
+    .farm-sign-nail { position: absolute; top: 5px; width: 5px; height: 5px; border-radius: 999px; background: #4a2416; box-shadow: inset 1px 1px 0 #a38672; }
+    .farm-sign-nail.left { left: 7px; } .farm-sign-nail.right { right: 7px; }
+    .farm-sign-text { font-family: 'Jua', 'Noto Sans KR', sans-serif; font-size: clamp(17px, 4.4vw, 24px); line-height: 1.05; letter-spacing: 0.03em; color: #fff6df; text-shadow: 0 2px 0 #4a2416, 1.5px 0 0 #4a2416, -1.5px 0 0 #4a2416, 0 -1.5px 0 #4a2416; }
+    @keyframes floatUpFade { 0%{opacity:0;transform:translate(-50%,6px) scale(.85)} 15%{opacity:1;transform:translate(-50%,-4px) scale(1.04)} 80%{opacity:1;transform:translate(-50%,-24px) scale(1)} 100%{opacity:0;transform:translate(-50%,-36px) scale(.95)} }
+    .float-popup { position: absolute; pointer-events: none; background: rgba(255,250,238,.96); border: 2px solid #4a2416; border-radius: 999px; padding: 2px 10px; font-family: 'Jua','Noto Sans KR',sans-serif; font-size: clamp(11px,3vw,14px); color: #4a2416; white-space: nowrap; box-shadow: 0 2px 0 rgba(54,26,14,.35); animation: floatUpFade 1.55s ease-out forwards; z-index: 25; }
+    .cozy-scroll::-webkit-scrollbar { width: 6px; }
+    .cozy-scroll::-webkit-scrollbar-track { background: #e8cfa3; border-radius: 4px; }
+    .cozy-scroll::-webkit-scrollbar-thumb { background: #9e6238; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <!-- TOP HUD -->
+  <header class="wood-bar shrink-0 z-30 w-full border-b-[3px] px-2 py-1.5 relative">
+    <div class="mx-auto flex max-w-4xl flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex items-center justify-between gap-1.5 sm:justify-start">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <button id="btnBackMap" type="button" class="wood-btn hidden rounded-lg px-2 py-0.5 text-xs font-bold shrink-0">🗺️ 맵</button>
+          <span id="hudTitle" class="font-title hidden text-sm sm:text-base text-[#4a2416] truncate"></span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div class="cream-pill rounded-md px-2 py-0.5 text-[11px] sm:text-xs font-bold text-[#9c6311] flex items-center gap-0.5"><span>🪙</span><span id="hudCoins">0</span></div>
+          <button id="btnStorage" type="button" class="wood-btn rounded-md px-2 py-0.5 text-[11px] sm:text-xs font-bold flex items-center gap-1"><span id="hudStorageLabel">🎒 창고</span><span id="hudStorageCount" class="rounded-full bg-[#8a4f9e] text-white text-[9px] px-1.5 py-[0.5px] leading-tight">0</span></button>
+          <button id="hudRankBtn" type="button" class="cream-pill rounded-md px-2 py-0.5 text-[11px] sm:text-xs font-bold text-[#c24136] flex items-center gap-0.5 cursor-pointer"><span>🏆</span><span id="hudRank">#9</span></button>
+        </div>
+      </div>
+      <div class="flex items-center justify-between gap-1 sm:justify-end">
+        <div class="flex items-center gap-1 min-w-0">
+          <div class="cream-pill rounded-md px-1.5 py-0.5 flex items-center gap-1 text-[11px] sm:text-xs font-bold shrink-0">
+            <span id="hudDay" class="text-[#7a442a]">Day 1</span><span class="text-[#c99255]">|</span><span id="hudPhase">☀️ 낮</span>
+          </div>
+          <button id="hudCareBadge" type="button" class="cream-pill hidden rounded-md px-1.5 py-0.5 text-[11px] font-bold text-[#593224] shrink-0 cursor-pointer hover:bg-[#fffaf0]">할 일 0개</button>
+          <div id="hudHelperBadge" class="cream-pill hidden rounded-md px-1.5 py-0.5 text-[11px] font-bold text-[#2f7a24] shrink-0">🥕</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btnDevSkip" type="button" class="wood-btn wood-btn-dev hidden rounded-md px-1.5 py-0.5 text-[10px] sm:text-xs font-bold">⚡ 턴 스킵</button>
+          <button id="btnSleep" type="button" class="wood-btn sleep-ready hidden rounded-md px-2 py-0.5 text-[11px] sm:text-xs font-bold">🌙 불 끄기</button>
+          <button id="btnNextDay" type="button" class="wood-btn next-day-btn hidden rounded-md px-2 py-0.5 text-[11px] sm:text-xs font-bold">☀️ 다음 날</button>
+          <button id="btnLang" type="button" class="wood-btn rounded-md px-1.5 py-0.5 text-[11px] sm:text-xs font-bold">🌐 EN</button>
+        </div>
+      </div>
+    </div>
+    <!-- 12-Item Storage Dropdown -->
+    <div id="storageDropdown" class="wood-panel hidden absolute right-2 top-[calc(100%+4px)] w-[min(92vw,340px)] max-h-[72dvh] overflow-y-auto cozy-scroll rounded-2xl p-2.5 z-50">
+      <div class="flex items-center justify-between border-b-2 border-[#ba8149] pb-1 mb-2">
+        <span id="storageTitle" class="font-title text-sm text-[#4a2416]">🎒 농장 부산물 창고 (12종)</span>
+        <button id="btnCloseStorage" type="button" class="text-xs font-bold text-[#593224] px-1.5 py-0.5 hover:text-red-700">✕</button>
+      </div>
+      <div id="storageDropdownBody" class="space-y-2 text-[11px]"></div>
+    </div>
+  </header>
+
+  <!-- STAGE -->
+  <main id="stage">
+    <canvas id="gameCanvas"></canvas>
+    <div id="htmlOverlay" class="absolute inset-0 pointer-events-none overflow-hidden">
+      <div id="mapOverlay" class="absolute inset-0">
+        <div id="farmSignboard" class="farm-sign-wrap" title="농장 이름 변경">
+          <div class="farm-sign-ropes"><div class="farm-sign-rope"></div><div class="farm-sign-rope"></div></div>
+          <div class="farm-sign-board"><span class="farm-sign-nail left"></span><span id="farmSignText" class="farm-sign-text">Dodo Farm</span><span class="farm-sign-nail right"></span></div>
+        </div>
+        <button type="button" data-action="pigWing" id="plaquePigWing" class="map-plaque"></button>
+        <button type="button" data-action="sheepWing" id="plaqueSheep" class="map-plaque locked"></button>
+        <button type="button" data-action="chickenWing" id="plaqueChicken" class="map-plaque locked"></button>
+        <button type="button" data-action="cowWing" id="plaqueCow" class="map-plaque locked"></button>
+        <button type="button" data-action="board" id="plaqueBoard" class="map-plaque"></button>
+        <button type="button" data-action="shop" id="plaqueShop" class="map-plaque"></button>
+        <button type="button" data-action="rank" id="plaqueRank" class="map-plaque"></button>
+      </div>
+      <div id="nightBanner" class="hidden absolute top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-[#1d2247]/85 px-3 py-1 text-[11px] sm:text-xs font-bold text-[#fff7bd] shadow backdrop-blur-sm whitespace-nowrap border border-[#ffe082]/40"></div>
+      <button id="hudOtherPendingBtn" type="button" class="hidden absolute top-2.5 left-2.5 pointer-events-auto z-20 rounded-full bg-[#ff6b8b] px-2.5 py-1 text-[11px] sm:text-xs font-bold text-white border-2 border-[#4a2416] shadow-md active:scale-95 transition-transform"></button>
+      <div id="inspectHint" class="hidden absolute top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-[#1f4466]/85 px-3 py-1 text-[11px] sm:text-xs font-bold text-white shadow backdrop-blur-sm whitespace-nowrap"></div>
+      <div id="animalCard" class="wood-panel pointer-events-auto absolute top-2.5 right-2.5 hidden w-44 sm:w-52 rounded-xl p-2.5 text-xs shadow-xl z-20">
+        <div class="flex items-center justify-between border-b-2 border-[#ba8149] pb-1 mb-1.5">
+          <div class="flex items-center gap-1 min-w-0">
+            <span id="cardName" class="font-title text-sm sm:text-base text-[#4a2416] truncate"></span>
+            <button id="cardRenameBtn" type="button" class="text-[11px] px-0.5 hover:scale-110 transition-transform shrink-0" title="이름 변경">✏️</button>
+            <span id="cardBadge" class="cream-pill rounded px-1 text-[10px] font-bold shrink-0"></span>
+          </div>
+          <button id="cardCloseBtn" type="button" class="text-[#593224] font-bold px-1.5 py-0.5 hover:text-red-700">✕</button>
+        </div>
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-1.5"><span id="cardHungerLabel" class="w-11 text-[10px] font-bold truncate"></span><div class="h-2.5 flex-1 bg-[#4a2416] p-[1px] rounded-sm"><div id="cardHungerBar" class="h-full bg-[#f5a642]" style="width:75%"></div></div></div>
+          <div class="flex items-center gap-1.5"><span id="cardCleanLabel" class="w-11 text-[10px] font-bold truncate"></span><div class="h-2.5 flex-1 bg-[#4a2416] p-[1px] rounded-sm"><div id="cardCleanBar" class="h-full bg-[#6ec6ff]" style="width:80%"></div></div></div>
+          <div class="flex items-center gap-1.5"><span id="cardLoveLabel" class="w-11 text-[10px] font-bold truncate"></span><div class="h-2.5 flex-1 bg-[#4a2416] p-[1px] rounded-sm"><div id="cardLoveBar" class="h-full bg-[#ff6b8b]" style="width:50%"></div></div></div>
+          <div id="cardWoolRow" class="hidden flex items-center gap-1.5"><span id="cardProdLabel" class="w-11 text-[10px] font-bold truncate"></span><div class="h-2.5 flex-1 bg-[#4a2416] p-[1px] rounded-sm"><div id="cardWoolBar" class="h-full bg-[#fff5d6]" style="width:100%"></div></div></div>
+          <div id="cardGrowthRow" class="hidden flex items-center gap-1.5"><span id="cardGrowthLabel" class="w-11 text-[10px] font-bold truncate"></span><div class="h-2.5 flex-1 bg-[#4a2416] p-[1px] rounded-sm"><div id="cardGrowthBar" class="h-full bg-[#7ed957]" style="width:20%"></div></div></div>
+        </div>
+        <div id="cardTurnPetStatus" class="mt-1.5 text-[10px] text-[#6e4a35] font-bold text-center"></div>
+        <button id="cardAdoptBtn" type="button" class="wood-btn wood-btn-green mt-1.5 hidden w-full rounded-lg py-1.5 text-[11px] font-bold"></button>
+      </div>
+      <div id="popupLayer" class="absolute inset-0 pointer-events-none"></div>
+    </div>
+  </main>
+
+  <!-- BOTTOM DOCK -->
+  <nav class="wood-bar shrink-0 z-20 w-full border-t-[3px] px-1.5 py-1.5">
+    <div id="mapDock" class="mx-auto grid max-w-md grid-cols-3 gap-2">
+      <button id="dockBoard" type="button" class="wood-btn relative rounded-lg py-1.5 flex flex-col items-center justify-center leading-tight"><span class="text-base sm:text-lg">📋</span><span id="dockBoardLabel" class="font-title text-[11px] sm:text-xs mt-0.5">납품 의뢰</span><span id="dockOrderBadge" class="absolute -top-1 -right-1 rounded-full bg-[#ff5c77] text-white text-[9px] font-bold px-1.5 border border-[#4a2416]">3</span></button>
+      <button id="dockShop" type="button" class="wood-btn rounded-lg py-1.5 flex flex-col items-center justify-center leading-tight"><span class="text-base sm:text-lg">🏪</span><span id="dockShopLabel" class="font-title text-[11px] sm:text-xs mt-0.5">농장 상점</span></button>
+      <button id="dockRank" type="button" class="wood-btn rounded-lg py-1.5 flex flex-col items-center justify-center leading-tight"><span class="text-base sm:text-lg">🏆</span><span id="dockRankLabel" class="font-title text-[11px] sm:text-xs mt-0.5">랭킹·설정</span></button>
+    </div>
+    <div id="barnDock" class="mx-auto hidden max-w-2xl grid-cols-7 gap-1">
+      <button data-tool="inspect" type="button" class="tool-btn wood-btn rounded-lg py-1.5 flex flex-col items-center justify-center leading-tight"><span class="text-sm sm:text-base">🔍</span><span id="inspectLabel" class="font-title text-[10px] sm:text-[11px] mt-0.5">정보</span></button>
+      <button data-tool="pet" type="button" class="tool-btn wood-btn active-tool rounded-lg py-1.5 flex flex-col items-center justify-center leading-tight"><span id="petEmoji" class="text-sm sm:text-base">✋</span><span id="petLabel" class="font-title text-[10px] sm:text-[11px] mt-0.5">만지기</span></button>
+      <button data-tool="feed" type="button" class="tool-btn wood-btn rounded-lg py-1.5 flex flex-col items-center justify-center leading-tight"><span id="feedEmoji" class="text-sm sm:text-base">🥕</span><span id="feedLabel" class="font-title text-[10px] sm:text-[11px] mt-0.5">여물</span></button>
+      <button data-tool="treat" type="button" class="tool-btn wood-btn relative rounded-lg py-1.5 flex flex-col items-center justify-center leading-tight"><span class="text-sm sm:text-base">🍓</span><span id="treatLabel" class="font-title text-[10px] sm:text-[11px] mt-0.5">특식</span><span id="treatBadge" class="absolute -top-1 -right-1 rounded-full bg-[#ff5c77] text-white text-[9px] font-bold px-1 border border-[#4a2416]">0</span></button>
+      <button data-tool="groom" type="button" class="tool-btn wood-btn rounded-lg py-1.5 flex flex-col items-center justify-center leading-tight"><span id="groomEmoji" class="text-sm sm:text-base">🧽</span><span id="groomLabel" class="font-title text-[10px] sm:text-[11px] mt-0.5">거품</span></button>
+      <button data-tool="finish" type="button" class="tool-btn wood-btn rounded-lg py-1.5 flex flex-col items-center justify-center leading-tight"><span id="finishEmoji" class="text-sm sm:text-base">🚿</span><span id="finishLabel" class="font-title text-[10px] sm:text-[11px] mt-0.5">샤워</span></button>
+      <button data-tool="broom" type="button" class="tool-btn wood-btn rounded-lg py-1.5 flex flex-col items-center justify-center leading-tight"><span id="broomEmoji" class="text-sm sm:text-base">🧹</span><span id="broomLabel" class="font-title text-[10px] sm:text-[11px] mt-0.5">빗자루</span></button>
+    </div>
+  </nav>
+
+  <!-- MODAL -->
+  <div id="modalOverlay" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/60 p-3 backdrop-blur-[2px]">
+    <div class="wood-panel flex max-h-[85dvh] w-full max-w-sm flex-col rounded-2xl p-3">
+      <div class="mb-2 flex items-center justify-between border-b-2 border-[#ba8149] pb-1.5">
+        <h2 id="modalTitle" class="font-title text-lg text-[#4a2416]"></h2>
+        <button id="modalCloseBtn" type="button" class="wood-btn rounded-lg px-2.5 py-0.5 text-xs font-bold">✕ 닫기</button>
+      </div>
+      <div id="modalBody" class="cozy-scroll flex-1 overflow-y-auto space-y-2 pr-0.5 text-xs"></div>
+    </div>
+  </div>
+
+  <script>
+    const ENABLE_DEV_CODE = true;
+    const SAVE_KEY = 'dodo_farm_v2_6_1';
+    const MIGRATE_KEYS = ['dodo_farm_v2_6', 'dodo_farm_v2_5_1', 'dodo_farm_v2_5', 'dodo_farm_v2_4_1', 'dodo_farm_v2_4', 'dodo_farm_v2_3', 'dodo_farm_v2_2', 'dodo_farm_v2_1', 'dodo_farm_v2_0', 'dodo_farm_v1_5', 'dodo_farm_v1_4'];
+    const ALL_BARN_KEYS = ['barn1', 'barn2', 'sheep1', 'sheep2', 'chicken1', 'chicken2', 'cow1', 'cow2'];
+
+    const stageEl = document.getElementById('stage');
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let W = 160, H = 220, pixelScale = 3;
+
+    // Lightweight KR/EN i18n helpers
+    const isEn = () => state?.lang === 'en';
+    const L = (ko, en) => isEn() ? en : ko;
+    const tx = v => Array.isArray(v) ? v[isEn() ? 1 : 0] : v;
+
+    // ==================== 1. CONFIG & METADATA (KR/EN) ====================
+    const BYPRODUCT_META = {
+      mud_normal:  { id:'mud_normal',  species:'pig',     tier:1, icon:'🟤', name:['그냥 진흙','Plain Mud'],     short:['그냥진흙','Plain Mud'],   baseVal:18 },
+      mud_sparkle: { id:'mud_sparkle', species:'pig',     tier:2, icon:'✨', name:['반짝이 진흙','Sparkle Mud'], short:['반짝진흙','Sparkle'],     baseVal:30 },
+      mud_golden:  { id:'mud_golden',  species:'pig',     tier:3, icon:'👑', name:['황금 진흙','Golden Mud'],    short:['황금진흙','Gold Mud'],    baseVal:55 },
+      wool_white:  { id:'wool_white',  species:'sheep',   tier:1, icon:'☁️', name:['흰 털','White Wool'],        short:['흰 털','White'],          baseVal:20 },
+      wool_pink:   { id:'wool_pink',   species:'sheep',   tier:2, icon:'🌸', name:['분홍 털','Pink Wool'],       short:['분홍 털','Pink'],         baseVal:35 },
+      wool_candy:  { id:'wool_candy',  species:'sheep',   tier:3, icon:'🍬', name:['사탕 털','Candy Wool'],      short:['사탕 털','Candy'],        baseVal:60 },
+      egg_normal:  { id:'egg_normal',  species:'chicken', tier:1, icon:'🥚', name:['그냥 알','Plain Egg'],       short:['그냥 알','Plain'],        baseVal:18 },
+      egg_blue:    { id:'egg_blue',    species:'chicken', tier:2, icon:'🩵', name:['푸른 알','Blue Egg'],        short:['푸른 알','Blue'],         baseVal:32 },
+      egg_phoenix: { id:'egg_phoenix', species:'chicken', tier:3, icon:'🔥', name:['불사조 알','Phoenix Egg'],   short:['불사조알','Phoenix'],     baseVal:58 },
+      milk_normal: { id:'milk_normal', species:'cow',     tier:1, icon:'🥛', name:['일반 우유','Fresh Milk'],    short:['일반우유','Fresh'],       baseVal:24 },
+      milk_star:   { id:'milk_star',   species:'cow',     tier:2, icon:'🌌', name:['별빛 우유','Starlight Milk'],short:['별빛우유','Star'],        baseVal:42 },
+      milk_galaxy: { id:'milk_galaxy', species:'cow',     tier:3, icon:'🌠', name:['은하 우유','Galaxy Milk'],   short:['은하우유','Galaxy'],      baseVal:72 }
+    };
+
+    const INVENTORY_GROUPS = [
+      { title:['🐷 돼지 진흙','🐷 Pig Mud'],  keys:['mud_normal','mud_sparkle','mud_golden'] },
+      { title:['🐑 양털','🐑 Sheep Wool'],    keys:['wool_white','wool_pink','wool_candy'] },
+      { title:['🐔 달걀','🐔 Chicken Eggs'],  keys:['egg_normal','egg_blue','egg_phoenix'] },
+      { title:['🐄 우유','🐄 Cow Milk'],      keys:['milk_normal','milk_star','milk_galaxy'] }
+    ];
+
+    const BARN_CONFIG = {
+      barn1:    { key:'barn1',    species:'pig',     tier:1, theme:'wood',   icon:'🐷', title:['🐷 돼지 1축사 (나무)','🐷 Pig Barn 1 (Wood)'],         short:['돼지 1축사','Pig Barn 1'],     shopTag:['🐷 돼지1','🐷 Pig1'],  listName:['1축사 · 나무 축사','Barn 1 · Wooden'],        wall:'#f0dec2', wallTop:'#e2cba8', wain:'#c78c56', wainLine:'#6b3b26', plankA:'#9e6238', plankB:'#d69963', floor:'#d69e63', floorMid:'#deb076', roof:'#8c4936', roofHi:'#a85942', pil:'#7a442a', pilHi:'#9e5d3b' },
+      barn2:    { key:'barn2',    species:'pig',     tier:2, theme:'spa',    icon:'♨️', title:['♨️ 돼지 2축사 (온천 스파)','♨️ Pig Barn 2 (Spa)'],      short:['돼지 2축사','Pig Barn 2'],     shopTag:['♨️ 돼지2','♨️ Pig2'],  listName:['2축사 · 온천 스파','Barn 2 · Hot Spring'],    wall:'#d9d0c1', wain:'#a66b46', wainLine:'#4a2416', floor:'#c4a987', roof:'#3f6a78', roofHi:'#578b9c', pil:'#7a442a', pilHi:'#9e5d3b' },
+      sheep1:   { key:'sheep1',   species:'sheep',   tier:1, theme:'meadow', icon:'🐑', title:['🐑 양 1축사 (포근 초원)','🐑 Sheep Barn 1 (Meadow)'],   short:['양 1축사','Sheep Barn 1'],     shopTag:['🐑 양1','🐑 Shp1'],    listName:['1축사 · 포근 초원','Barn 1 · Cozy Meadow'],   wall:'#faf2e1', wallTop:'#ebe0c7', wain:'#deb076', wainLine:'#7d5332', plankA:'#ba8850', plankB:'#f0c892', floor:'#d9b97e', floorMid:'#e6c98e', roof:'#4f7d52', roofHi:'#679e6b', pil:'#8a5d3b', pilHi:'#ad7950' },
+      sheep2:   { key:'sheep2',   species:'sheep',   tier:2, theme:'sugar',  icon:'🍬', title:['🍬 양 2축사 (달콤 설탕숲)','🍬 Sheep Barn 2 (Sugar)'],  short:['양 2축사','Sheep Barn 2'],     shopTag:['🍬 양2','🍬 Shp2'],    listName:['2축사 · 달콤 설탕숲','Barn 2 · Sugar Forest'], wall:'#fff0f7', wallTop:'#ffe0ef', wain:'#e8b8d2', wainLine:'#8c4f73', plankA:'#cf93b5', plankB:'#f7d4e8', floor:'#e8d5e0', floorMid:'#f5e6ef', roof:'#ff9ec4', roofHi:'#a6f0d1', pil:'#b8769c', pilHi:'#d998bd' },
+      chicken1: { key:'chicken1', species:'chicken', tier:1, theme:'coop',   icon:'🐔', title:['🐔 닭 1축사 (햇살 닭장)','🐔 Coop 1 (Sunny)'],         short:['닭 1축사','Coop 1'],           shopTag:['🐔 닭1','🐔 Chk1'],    listName:['1축사 · 햇살 닭장','Coop 1 · Sunny'],         wall:'#fff3d6', wallTop:'#f2dfb8', wain:'#cf9355', wainLine:'#6b3b26', plankA:'#a66b38', plankB:'#e3ab6d', floor:'#deb571', floorMid:'#e6c98e', roof:'#c96a34', roofHi:'#e38349', pil:'#7a442a', pilHi:'#9e5d3b' },
+      chicken2: { key:'chicken2', species:'chicken', tier:2, theme:'cloud',  icon:'☁️', title:['☁️ 닭 2축사 (하늘 구름 정원)','☁️ Coop 2 (Cloud)'],     short:['닭 2축사','Coop 2'],           shopTag:['☁️ 닭2','☁️ Chk2'],    listName:['2축사 · 하늘 구름 정원','Coop 2 · Cloud Garden'], wall:'#e8f6ff', wallTop:'#d4ecff', wain:'#f5d48e', wainLine:'#9c6f28', plankA:'#d9b25f', plankB:'#ffe8b3', floor:'#f2f7fc', floorMid:'#ffffff', roof:'#78b8e6', roofHi:'#a8d8fa', pil:'#d4a246', pilHi:'#f5cd73' },
+      cow1:     { key:'cow1',     species:'cow',     tier:1, theme:'star',   icon:'🐄', title:['🐄 젖소 1축사 (별빛 목장)','🐄 Cow Barn 1 (Star)'],     short:['젖소 1축사','Cow Barn 1'],     shopTag:['🐄 젖소1','🐄 Cow1'],  listName:['1축사 · 별빛 목장','Barn 1 · Star Ranch'],    wall:'#eef2fa', wallTop:'#dce3f2', wain:'#b5865e', wainLine:'#5c3824', plankA:'#8c5e3c', plankB:'#cfa076', floor:'#cfab78', floorMid:'#dbb986', roof:'#3d5478', roofHi:'#53719e', pil:'#6e422b', pilHi:'#915a3d' },
+      cow2:     { key:'cow2',     species:'cow',     tier:2, theme:'galaxy', icon:'🌌', title:['🌌 젖소 2축사 (은하수 천문대)','🌌 Cow Barn 2 (Galaxy)'],short:['젖소 2축사','Cow Barn 2'],     shopTag:['🌌 젖소2','🌌 Cow2'],  listName:['2축사 · 은하수 천문대','Barn 2 · Observatory'], wall:'#24294d', wallTop:'#1c2040', wain:'#434975', wainLine:'#d4a84f', plankA:'#343a63', plankB:'#545c8f', floor:'#4e4d6e', floorMid:'#615f85', roof:'#191d3b', roofHi:'#2a3261', pil:'#8c6d32', pilHi:'#d4ae55' }
+    };
+
+    const WING_CONFIG = {
+      pig:     { title:['🐷 돼지동 축사 목록','🐷 Pig Wing'],     icon:'🐷', unit:['돼지','Pigs'],  barns:['barn1','barn2'],       unlockKey:null,               lockedBarn:{ key:'barn2',    name:['2축사 · 온천 스파','Barn 2 · Hot Spring'],      price:2200 } },
+      sheep:   { title:['🐑 양동 축사 목록','🐑 Sheep Wing'],     icon:'🐑', unit:['양','Sheep'],   barns:['sheep1','sheep2'],     unlockKey:'sheep1Unlocked',   lockName:['포근 초원 양 축사','Cozy Meadow Barn'],  lockPrice:400,  lockDesc:['하얀 어른양 1마리 + 아기양 1마리와 함께 시작할 수 있어요!','Start with 1 White Adult Sheep + 1 Lamb!'], lockedBarn:{ key:'sheep2',   name:['2축사 · 달콤 설탕숲','Barn 2 · Sugar Forest'],  price:3000 } },
+      chicken: { title:['🐔 닭동 축사 목록','🐔 Chicken Wing'],   icon:'🐔', unit:['닭','Chickens'],barns:['chicken1','chicken2'], unlockKey:'chicken1Unlocked', lockName:['햇살 닭장','Sunny Coop'],                lockPrice:750,  lockDesc:['흰 어른닭 1마리 + 흰 병아리 1마리와 함께 시작할 수 있어요!','Start with 1 White Hen + 1 Chick!'],       lockedBarn:{ key:'chicken2', name:['2축사 · 하늘 구름 정원','Coop 2 · Cloud Garden'],price:3800 } },
+      cow:     { title:['🐄 젖소동 축사 목록','🐄 Cow Wing'],     icon:'🐄', unit:['젖소','Cows'],  barns:['cow1','cow2'],         unlockKey:'cow1Unlocked',     lockName:['별빛 목장 젖소 축사','Star Ranch Barn'], lockPrice:1200, lockDesc:['기본 얼룩 어른소 1마리 + 얼룩 송아지 1마리와 함께 시작할 수 있어요!','Start with 1 Classic Cow + 1 Calf!'],      lockedBarn:{ key:'cow2',     name:['2축사 · 은하수 천문대','Barn 2 · Observatory'], price:4800 } }
+    };
+
+    const NAMES = {
+      pig:     [['꿀꿀이','Oinky'],['복숭아','Peach'],['만두','Dumpling'],['통통이','Chubby'],['모찌','Mochi'],['딸기','Berry'],['푸딩','Pudding'],['도토리','Acorn'],['밤톨이','Truffle'],['꿀빵이','Waffles']],
+      sheep:   [['구름이','Cloud'],['솜사탕','Cotton'],['몽글이','Fluffy'],['눈송이','Snowy'],['라떼','Latte'],['민트','Mint'],['사탕이','Candy'],['보들이','Woolly'],['포근이','Puff'],['달콤이','Sugar']],
+      chicken: [['꼬꼬','Clucky'],['삐약이','Peep'],['햇살이','Sunny'],['구름이','Sky'],['불꽃이','Blaze'],['피닉스','Phoenix'],['레몬이','Lemon'],['코코','Coco'],['보리','Barley'],['포포','Popo']],
+      cow:     [['얼룩이','Spotty'],['밀키','Milky'],['별빛이','Starry'],['은하','Galaxy'],['라떼','Latte'],['치즈','Cheese'],['달님이','Luna'],['초코','Choco'],['버터','Butter'],['유성','Comet']]
+    };
+
+    function getAnimalName(a) {
+      if (!a) return '';
+      if (a.customName) return a.customName;
+      const list = NAMES[a.species] || NAMES.pig;
+      return tx(list[(a.nameIdx ?? 0) % list.length]);
+    }
+
+    const NPC_RIVALS = [
+      { name:['할머니의 황금목장',"Grandma's Gold Ranch"], score:4500, title:['전설의 목장주','Legendary Rancher'] },
+      { name:['산들바람 목장','Breezy Meadows'],           score:3000, title:['마을 명예 농부','Honorary Farmer'] },
+      { name:['햇살 가득 농원','Sunlit Acres'],            score:1900, title:['베테랑 사육사','Veteran Keeper'] },
+      { name:['철수네 꿀꿀농장',"Chulsoo's Piggy Farm"],   score:1100, title:['성실한 농부','Diligent Farmer'] },
+      { name:['미미의 포근축사',"Mimi's Cozy Barn"],       score:650,  title:['동물 친구','Animal Friend'] },
+      { name:['동네 어귀 헛간','Village Edge Barn'],       score:350,  title:['초보 목장주','Rookie Rancher'] },
+      { name:['구름 언덕 농장','Cloud Hill Farm'],         score:180,  title:['새내기 농부','Novice Farmer'] },
+      { name:['새싹 돼지농장','Sprout Pig Farm'],          score:75,   title:['견습 농부','Apprentice'] }
+    ];
+
+    const MARKET_CLIENTS = {
+      pig: [
+        { name:['도자기 공예가','Potter'],       icon:'🏺', themes:[['고급 유약 재료로','For fine pottery glaze,'],['전시회 도자기 작업에','For an exhibition piece,'],['특별한 머그컵 제작에','To craft special mugs,']] },
+        { name:['온천 주인','Spa Owner'],        icon:'♨️', themes:[['손님맞이 머드팩으로','For guest mud packs,'],['온천 스파 리뉴얼에','For our spa renewal,'],['겨울철 힐링 이벤트에','For a cozy spa event,']] },
+        { name:['옆동네 할머니','Neighbor Gran'],icon:'👵', themes:[['텃밭 영양 흙으로 쓰려고','For my garden soil,'],['화분 분갈이용으로','For repotting flowers,'],['마을 정원 가꾸기에','For the town garden,']] }
+      ],
+      sheep: [
+        { name:['뜨개질 공방','Knitting Studio'],icon:'🧶', themes:[['겨울 목도리 뜨려고','To knit winter scarves,'],['포근한 담요 제작에','For cozy blankets,'],['아기 양말 만들려고','For tiny baby socks,']] },
+        { name:['마을 옷가게','Tailor Shop'],    icon:'🧥', themes:[['신상 니트 스웨터에','For new knit sweaters,'],['따뜻한 모자 제작용으로','To sew warm beanies,'],['겨울 코트 안감으로','For winter coat lining,']] },
+        { name:['양모 공예가','Felt Artist'],    icon:'🍬', themes:[['반짝이는 인형 만들려고','For sparkling dolls,'],['전시회 작품 재료로','For an art showcase,'],['포근한 쿠션 솜으로','For fluffy cushions,']] }
+      ],
+      chicken: [
+        { name:['마을 빵집','Town Bakery'],      icon:'🥐', themes:[['폭신한 카스텔라 굽려고','For fluffy castella,'],['아침 식빵 반죽에','For morning bread,'],['커스터드 크림 만들려고','For rich custard cream,']] },
+        { name:['케이크 가게','Cake Shop'],      icon:'🍰', themes:[['생일 케이크 시트용으로','For birthday cakes,'],['딸기 쇼트케이크에','For berry shortcakes,'],['주말 머랭 쿠키 제작에','For meringue cookies,']] },
+        { name:['아침식당','Brunch Diner'],      icon:'🍳', themes:[['오믈렛 특별 메뉴로','For special omelets,'],['따뜻한 계란말이용으로','For rolled omelets,'],['브런치 세트 준비에','For brunch sets,']] }
+      ],
+      cow: [
+        { name:['치즈 공방','Cheese Creamery'],  icon:'🧀', themes:[['숙성 치즈 만들려고','For aged cheese,'],['고소한 버터 제조에','For rich farm butter,'],['주말 치즈 플래터용으로','For cheese platters,']] },
+        { name:['아이스크림 가게','Gelato Shop'],icon:'🍨', themes:[['부드러운 젤라토 만들려고','For creamy gelato,'],['신메뉴 밀크쉐이크에','For new milkshakes,'],['바닐라 소프트콘 재료로','For vanilla soft-serve,']] },
+        { name:['별빛 카페','Starlight Cafe'],   icon:'☕', themes:[['달콤한 라떼 거품용으로','For sweet latte foam,'],['시그니처 밀크티 제작에','For signature milk tea,'],['따뜻한 핫초코 만들려고','For warm hot cocoa,']] }
+      ]
+    };
+
+    const HELPER_META = {
+      cleaner: { id:'cleaner', icon:'🧹', short:['🧹 청소','🧹 Clean'],    name:['청소 로봇','Clean Bot'],         price:600, desc:['바닥의 똥·찌꺼기를 자동으로 싹싹 치우고 코인을 모아요!','Auto-cleans barn messes & collects coins!'] },
+      feeder:  { id:'feeder',  icon:'🥕', short:['🥕 밥/모이','🥕 Feed'],  name:['밥/모이 담당','Feeder'],          price:750, desc:['배고픈 동물이 있으면 여물·건초·모이(젖소 물통 포함)를 자동으로 채워줘요!','Auto-refills troughs & cow water when hungry!'] },
+      bather:  { id:'bather',  icon:'🫧', short:['🫧 목욕/솔','🫧 Care'],  name:['목욕/빗질/솔/물 담당','Care Helper'], price:900, desc:['돼지 목욕(진흙 획득) · 양 빗질 · 닭장 물갈이 · 젖소 등 긁기 & 날파리 쫓기를 자동으로 해요!','Auto-bathes pigs, brushes sheep/cows, refreshes coop water & swats flies!'] }
+    };
+
+    const LIVESTOCK_CATALOGS = {
+      pig: [
+        { species:'pig', stage:'baby',  variant:'pink',    icon:'🐷', name:['분홍 아기 돼지','Pink Piglet'],       price:100,  desc:['그냥 진흙(🟤)을 생산하는 귀여운 아기 돼지','Produces Plain Mud (🟤)'] },
+        { species:'pig', stage:'adult', variant:'pink',    icon:'🐖', name:['분홍 어른 돼지','Pink Pig'],          price:180,  desc:['그냥 진흙(🟤) 생산 · 바로 출산 가능','Plain Mud (🟤) · Ready to breed'] },
+        { species:'pig', stage:'baby',  variant:'spotted', icon:'🐷', name:['점박이 아기 돼지','Spotted Piglet'],  price:400,  desc:['반짝이 진흙(✨)을 생산하는 희귀 아기 돼지','Rare · Produces Sparkle Mud (✨)'] },
+        { species:'pig', stage:'adult', variant:'spotted', icon:'🐖', name:['점박이 어른 돼지','Spotted Pig'],     price:700,  desc:['반짝이 진흙(✨) 생산 · 높은 납품가','Sparkle Mud (✨) · High value'] },
+        { species:'pig', stage:'baby',  variant:'golden',  icon:'👑', name:['황금 아기 돼지','Golden Piglet'],     price:1400, desc:['황금 진흙(👑)을 생산하는 전설의 아기 돼지','Legendary · Produces Golden Mud (👑)'] },
+        { species:'pig', stage:'adult', variant:'golden',  icon:'👑', name:['황금 어른 돼지','Golden Pig'],        price:2200, desc:['최고 등급! 황금 진흙(👑) 생산','Top tier · Produces Golden Mud (👑)'] }
+      ],
+      sheep: [
+        { species:'sheep', stage:'baby',  variant:'white',  icon:'🐑', name:['하얀 아기양','White Lamb'],         price:110,  desc:['흰 털(☁️)을 생산하는 포근한 아기양','Produces White Wool (☁️)'] },
+        { species:'sheep', stage:'adult', variant:'white',  icon:'🐑', name:['하얀 어른양','White Sheep'],        price:200,  desc:['흰 털(☁️)을 깎을 수 있는 어른양','White Wool (☁️) · Ready to shear'] },
+        { species:'sheep', stage:'baby',  variant:'cotton', icon:'🌸', name:['솜사탕 아기양','Cotton Lamb'],      price:440,  desc:['분홍 털(🌸)을 생산하는 파스텔분홍 아기양','Rare · Produces Pink Wool (🌸)'] },
+        { species:'sheep', stage:'adult', variant:'cotton', icon:'🌸', name:['솜사탕 어른양','Cotton Sheep'],     price:760,  desc:['분홍 털(🌸) 생산 · 높은 납품가','Pink Wool (🌸) · High value'] },
+        { species:'sheep', stage:'baby',  variant:'candy',  icon:'🍬', name:['사탕 아기양','Candy Lamb'],         price:1500, desc:['연둣빛 결정! 사탕 털(🍬)을 생산하는 아기양','Legendary · Produces Candy Wool (🍬)'] },
+        { species:'sheep', stage:'adult', variant:'candy',  icon:'🍬', name:['사탕 어른양','Candy Sheep'],        price:2400, desc:['최고 등급! 사탕 털(🍬) 생산','Top tier · Produces Candy Wool (🍬)'] }
+      ],
+      chicken: [
+        { species:'chicken', stage:'baby',  variant:'white',   icon:'🐥', name:['흰 병아리','White Chick'],       price:110,  desc:['하얀 리본 태그 · 그냥 알(🥚) 생산','White tag · Produces Plain Eggs (🥚)'] },
+        { species:'chicken', stage:'adult', variant:'white',   icon:'🐔', name:['흰 어른닭','White Hen'],         price:200,  desc:['그냥 알(🥚)을 낳아주는 포근한 흰닭','Lays Plain Eggs (🥚)'] },
+        { species:'chicken', stage:'baby',  variant:'cloud',   icon:'☁️', name:['구름 병아리','Cloud Chick'],     price:440,  desc:['하늘색 태그 · 파스텔파랑 구름닭으로 성장','Rare · Grows into Cloud Hen'] },
+        { species:'chicken', stage:'adult', variant:'cloud',   icon:'☁️', name:['구름 어른닭','Cloud Hen'],       price:760,  desc:['푸른 알(🩵)을 낳는 희귀 구름닭','Lays Blue Eggs (🩵)'] },
+        { species:'chicken', stage:'baby',  variant:'phoenix', icon:'🔥', name:['불사조 병아리','Phoenix Chick'], price:1500, desc:['화염 태그가 반짝이는 전설의 병아리','Legendary · Flame ribbon chick'] },
+        { species:'chicken', stage:'adult', variant:'phoenix', icon:'🔥', name:['불사조 어른닭','Phoenix Hen'],   price:2400, desc:['최고 등급! 불사조 알(🔥)을 낳아요','Top tier · Lays Phoenix Eggs (🔥)'] }
+      ],
+      cow: [
+        { species:'cow', stage:'baby',  variant:'classic', icon:'🐮', name:['얼룩 송아지','Classic Calf'],        price:140,  desc:['고소한 일반 우유(🥛)를 생산하는 귀여운 송아지','Produces Fresh Milk (🥛)'] },
+        { species:'cow', stage:'adult', variant:'classic', icon:'🐄', name:['얼룩 어른소','Classic Cow'],         price:250,  desc:['일반 우유(🥛)를 짤 수 있는 건강한 얼룩소','Fresh Milk (🥛) · Ready to milk'] },
+        { species:'cow', stage:'baby',  variant:'star',    icon:'🌌', name:['별빛 송아지','Starlight Calf'],      price:520,  desc:['보라~푸른빛 글리터가 반짝이는 희귀 송아지','Rare · Shimmering Starlight Calf'] },
+        { species:'cow', stage:'adult', variant:'star',    icon:'🌌', name:['별빛 어른소','Starlight Cow'],       price:900,  desc:['별빛 우유(🌌) 생산 · 높은 납품가','Starlight Milk (🌌) · High value'] },
+        { species:'cow', stage:'baby',  variant:'galaxy',  icon:'🌠', name:['은하 송아지','Galaxy Calf'],         price:1800, desc:['밤하늘 은하수 무늬가 빛나는 전설의 송아지','Legendary · Starry Galaxy Calf'] },
+        { species:'cow', stage:'adult', variant:'galaxy',  icon:'🌠', name:['은하 어른소','Galaxy Cow'],          price:2800, desc:['최고 등급! 은하 우유(🌠) 생산','Top tier · Produces Galaxy Milk (🌠)'] }
+      ]
+    };
+
+    function getAdoptPrice(a) {
+      const isTop = ['golden','candy','phoenix','galaxy'].includes(a.variant);
+      const isMid = ['spotted','cotton','cloud','star'].includes(a.variant);
+      if (a.species === 'cow') return isTop ? 1200 : (isMid ? 420 : 120);
+      if (a.species === 'pig') return isTop ? 950 : (isMid ? 320 : 90);
+      return isTop ? 1050 : (isMid ? 360 : 100);
+    }
+
+    // ==================== 2. 1:1 INTEGER PIXEL SPRITES ====================
+    const SPRITES = {
+      pig_baby: ['..OO....OO....','.OBBO..OBBO...','.OBOOOOOOBO...','OBHHBBBBBBBO..','OBEBBEBBBBPPO.','OONNBBBBBBPPBO','ONKKNBBBBBBSBO','.OOOBBBBSSBSO.','..OBBBBBSSSO..','..OOVOO..OOVOO','...OO.....OO..'],
+      pig_adult: ['...OOO.....OOO........','..OBBBO...OBBBO.......','..OBBBOOOOOBBBBO......','.OBHHHHBBBBBBBBBOO....','.OBHHBBBBBBBBPPPBBBO..','OBBEBBBEBBBBBPPPPBBOO.','OBBEBBBEBBBBBPPPPBBBOO','OONNNBBBBBBBBPPPBBBO.O','ONKNKNBBBBBBBBBBBBBOOO','OONNNBBBBBBBBBBBBBBO..','.OOBBBBBBBBBBBSSSSO...','..OBBBBBBSSSSSSSSO....','...OOBBBSSSSDDDDDO....','...OOVVOO....OOVVOO...','...OOVVOO....OOVVOO...','....OOOO......OOOO....'],
+      sheep_baby: ['....OOOOOO....','..OOHHHBBBOO..','.OVOBBBBBBBBO.','OVFOOOBBBBBBOO','OFEFFOBBBBBBBO','OFFFFOBBBBBBSO','.OOFFOBBBSSSO.','...OOBBBSSSO..','...OOVOO.OOVOO','...OOVOO.OOVOO','....OO....OO..'],
+      sheep_fluffy: ['......OOOOO.OOOO......','....OOHHHHBOHHBBBO....','...OHHBBBBBBBBBBBBO...','..OBBBBBBBBBBBBBBBBO..','.OVOBBBBBBBBBBBBBBBBO.','OVFOOOBBBBBBBBBBBBBBOO','OFEFFOBBBBBBBBBBBBBBBO','OFEFFOBBBBBBBBBBBBBBSO','OFFFFOBBBBBBBBBBBBBBSO','.OOFFOBBBBBBBBBBBBSSO.','..OOOBBBBBBBBSSSSSSO..','...OOBBBBSSSSSSSSDO...','....OOBBSSSSSDDDDO....','.....OOVVOO..OOVVOO...','.....OOVVOO..OOVVOO...','......OOOO....OOOO....'],
+      sheep_candy_baby: ['.....OOOO.....','...OOHHBBBO...','.OVOHGBBBBBBO.','OVFOOBBBGBBBBO','OFEFFOBBBBBBSO','OFFFFOBBBSSSO.','.OOFFOBBSSSO..','...OOBBSSSO...','...OOVOO.OOVOO','...OOVOO.OOVOO','....OO....OO..'],
+      sheep_candy_fluffy: ['.......OO...OO........','.....OOHHO.OHBBO......','...OOHGBBBOBBBBBO.....','..OHHBBBBGBBBBBBBBO...','.OVOBBBBBBBBBGBBBBBO..','OVFOOOBBBBBBBBBBBBBBBO','OFEFFOBBGBBBBBBBBBBBBO','OFEFFOBBBBBBBBBBBBBBSO','OFFFFOBBBBBBBGBBBBBSSO','.OOFFOBBBBBBBBBBBBSSO.','..OOOBBBBBBBBSSSSSSO..','...OOBBBBSSSSSSSSDO...','....OOBBSSSSSDDDDO....','.....OOVVOO..OOVVOO...','.....OOVVOO..OOVVOO...','......OOOO....OOOO....'],
+      sheep_sheared: ['......................','.......OOOOOOOO.......','.....OOHHHBBBBBOO.....','...OVOBBBBBBBBBBBO....','..OVFOOBBBBBBBBBBBBO..','..OFEFFOBBBBBBBBBBBO..','..OFEFFOBBBBBBBBBBSO..','..OFFFFOBBBBBBBBBBSO..','...OOFFOBBBBBBBBSSO...','....OOOBBBBBSSSSSO....','.....OOBBBSSSSDDDO....','......OOOOOOOOOOO.....','......OOVVOO.OOVVOO...','......OOVVOO.OOVVOO...','......OOVVOO.OOVVOO...','.......OOOO...OOOO....'],
+      chick: ['....OOOO....','...OLLLLOO..','..OLYYYYYYO.','.OKYEYYYYYO.','..OYYTTTYYO.','..OYYTTTMMO.','...OYYYYMO..','....OMMMO...','....OV.VO...','...OVV.VVO..','............'],
+      chicken_adult: ['....OO.OO.........','...OCCOCCO........','...OCCCCO.........','..OOHHHBBO....OO..','.OOHBBBBBBBO.OBBO.','OKKBEBBBBBBBOBBBO.','.OOBBBBBBBBBBBBBO.','..OBBBBBSSBBBBBSO.','..OBBBBSSSSBBBSSO.','...OBBBBSSBBBSSO..','....OBBBBBSSSSO...','.....OOBBSSDDO....','......OV...VO.....','.....OVV..OVV.....','..................'],
+      cow_baby: ['..OR......RO....','.OBBOOOOOOBBO...','.OBHHBBBBPPBO...','OBBEBBBEBBPPBO..','OONNNBBBBPPPBBO.','ONKNKNBBBBBBBBOO','OONNNBBBBPPPBBBO','.OOBBBBBBPPSSSO.','..OBBBBBSSSSSO..','..OOVOO..OOVOO..','..OOVOO..OOVOO..','...OO.....OO....'],
+      cow_adult: ['..OOR......ROO..........','.OOBBOOOOOOBBOO.........','.OBHHBBBBBBBBBBBOOO.....','OBHHBBBBBBBBPPPPPBBBO...','OBBEBBBEBBBBPPPPPPBBBO..','OBBEBBBEBBBBPPPPPBBBBBO.','OONNNNBBBBBBPPPPBBBBBBBO','ONKNNKNBBBBBBBBBBPPPBBBO','OONNNNBBBBBBBBBBBPPPBBBO','.OOBBBBBBBBBBBBBPPSSSSO.','..OBBBBBBBBSSSSSSSSSSSO.','...OOBBBBSSSUUUUSSDDDO..','....OOBBBSSUUUUSSSDDO...','....OOVVOO.OOOO.OOVVOO..','....OOVVOO......OOVVOO..','....OOVVOO......OOVVOO..','.....OOOO........OOOO...']
+    };
+
+    const PALETTES = {
+      pig: {
+        pink:    { O:'#4a2416', H:'#ffe2d6', B:'#ffb3b8', S:'#eb8898', D:'#c9657b', N:'#ff96a8', K:'#873d4c', V:'#6e4038', P:'#ffb3b8' },
+        spotted: { O:'#4a2416', H:'#fff4ed', B:'#ffd9cf', S:'#e8b3a8', D:'#c78a82', N:'#ffa3b2', K:'#873d4c', V:'#5e3830', P:'#8a5846' },
+        golden:  { O:'#4a2416', H:'#fff8c4', B:'#ffd65c', S:'#e6ab32', D:'#bf7f1b', N:'#ffb76b', K:'#8c4c1c', V:'#754621', P:'#ffe680' }
+      },
+      sheep: {
+        white:  { O:'#4a2416', H:'#ffffff', B:'#f7f1e3', S:'#ded4c3', D:'#bfb3a1', F:'#6e4e42', V:'#54392f', G:'#ffffff' },
+        cotton: { O:'#4a2416', H:'#fff0f5', B:'#ffc4d6', S:'#f09cb6', D:'#d17896', F:'#7a5248', V:'#593b34', G:'#ffffff' },
+        candy:  { O:'#2d5c42', H:'#eafff2', B:'#9ef2bd', S:'#6cd99a', D:'#43b577', F:'#5c4b42', V:'#3e332d', G:'#ffffff' }
+      },
+      chicken: {
+        white:   { O:'#4a2416', H:'#ffffff', B:'#f9f4e8', S:'#e0d6c3', D:'#bfb39f', C:'#e85050', K:'#f29f3d', V:'#d9822b', T:'#ffffff', L:'#fff5ad', Y:'#ffe46b', M:'#ebb93d' },
+        cloud:   { O:'#4a2416', H:'#f0faff', B:'#a8dcfa', S:'#7ec0eb', D:'#5a9ec9', C:'#ff7070', K:'#f29f3d', V:'#d9822b', T:'#6ec6ff', L:'#fff5ad', Y:'#ffe46b', M:'#ebb93d' },
+        phoenix: { O:'#4a1810', H:'#fff078', B:'#ff7b29', S:'#e6392e', D:'#a81c1c', C:'#ffd633', K:'#ffae2b', V:'#c94a18', T:'#ff4d2e', L:'#fff5ad', Y:'#ffe46b', M:'#ebb93d' }
+      },
+      cow: {
+        classic: { O:'#3d2318', H:'#ffffff', B:'#faf6f0', S:'#e3dbd0', D:'#c4b8aa', P:'#3b3230', N:'#ffccd5', K:'#8c4d5b', R:'#e8d2a6', U:'#ffb8c6', V:'#4a3b36' },
+        star:    { O:'#281f4d', H:'#d9e8ff', B:'#8aa8ff', S:'#6d7ae8', D:'#5152bd', P:'#b282ff', N:'#ffd1e8', K:'#69428c', R:'#ffe885', U:'#e0b8ff', V:'#3c3473' },
+        galaxy:  { O:'#131229', H:'#4b4985', B:'#262552', S:'#1b1a3d', D:'#12112b', P:'#3f3473', N:'#c4b8e8', K:'#4a3f75', R:'#ffd875', U:'#9e8ccc', V:'#191836' }
+      }
+    };
+
+    function drawPixelGrid(grid, x, y, palette, flipRight, eyeState, isSquish) {
+      const gh = grid.length, gw = grid[0].length, sx = Math.round(x - gw / 2), sy = Math.round(y - gh);
+      for (let r = 0; r < gh; r++) {
+        const py = sy + (isSquish && r < gh - 2 ? r + 1 : r), row = grid[r];
+        for (let c = 0; c < gw; c++) {
+          const ch = row[c]; if (ch === '.') continue;
+          const pxX = sx + (flipRight ? gw - 1 - c : c);
+          if (ch === 'E') {
+            const bg = palette.F || palette.Y || palette.B;
+            if (eyeState === 'sleep' || eyeState === 'blink') ctx.fillStyle = (r + 1 < gh && grid[r + 1][c] !== 'E') ? palette.O : bg;
+            else if (eyeState === 'happy') ctx.fillStyle = (r - 1 >= 0 && grid[r - 1][c] !== 'E') ? palette.O : '#ff758f';
+            else ctx.fillStyle = '#1f0e08';
+          } else ctx.fillStyle = palette[ch] || palette.B;
+          ctx.fillRect(pxX, py, 1, 1);
+        }
+      }
+    }
+
+    // ==================== 3. STATE, GEOMETRY & COLLISION ====================
+    let state = null, currentScene = 'map', currentTool = 'pet', selectedAnimalId = null;
+    let soundOn = true, storageOpen = false, shopTab = 'tools', shopTargetBarn = 'barn1';
+    const particles = [];
+
+    const isSheepBarn = k => BARN_CONFIG[k]?.species === 'sheep';
+    const isChickenBarn = k => BARN_CONFIG[k]?.species === 'chicken';
+    const isCowBarn = k => BARN_CONFIG[k]?.species === 'cow';
+    const hasWaterDish = k => isChickenBarn(k) || isCowBarn(k);
+    const isTier2Barn = k => BARN_CONFIG[k]?.tier === 2;
+    const createEmptyInventory = () => Object.fromEntries(Object.keys(BYPRODUCT_META).map(k => [k, 0]));
+
+    function getByproductIdForAnimal(sp, v) {
+      if (sp === 'pig') return v === 'golden' ? 'mud_golden' : (v === 'spotted' ? 'mud_sparkle' : 'mud_normal');
+      if (sp === 'sheep') return v === 'candy' ? 'wool_candy' : (v === 'cotton' ? 'wool_pink' : 'wool_white');
+      if (sp === 'chicken') return v === 'phoenix' ? 'egg_phoenix' : (v === 'cloud' ? 'egg_blue' : 'egg_normal');
+      if (sp === 'cow') return v === 'galaxy' ? 'milk_galaxy' : (v === 'star' ? 'milk_star' : 'milk_normal');
+      return 'mud_normal';
+    }
+
+    function getBarnGeo(barnKey = currentScene) {
+      const roofH = 22, floorY = Math.max(76, Math.min(115, Math.round(H * 0.44))), wainscotY = floorY - 26;
+      const isCow = isCowBarn(barnKey), troughW = isCow ? 48 : 42, troughH = isCow ? 22 : 20, waterW = isCow ? 36 : 30, waterH = isCow ? 18 : 16;
+      return {
+        roofH, floorY, wainscotY,
+        minX: 24, maxX: Math.max(60, W - 24), minY: floorY + 14, maxY: Math.max(floorY + 24, H - 12),
+        troughX: 14, troughY: H - (troughH + 10), troughW, troughH,
+        waterX: W - (waterW + 16), waterY: H - (waterH + 10), waterW, waterH
+      };
+    }
+
+    function getCoopNestPositions(geo) {
+      const ny = geo.wainscotY + 11, span = Math.min(110, W - 56), sx = Math.round(W * 0.5 - span * 0.36), step = Math.round(span * 0.36);
+      return [{ x: sx, y: ny }, { x: sx + step, y: ny }, { x: sx + step * 2, y: ny }];
+    }
+
+    function getMapLayout() {
+      return W > H * 1.15 ? {
+        pigWing:{cx:W*.20,cy:H*.34,w:48,h:32}, sheepWing:{cx:W*.42,cy:H*.34,w:46,h:30}, chickenWing:{cx:W*.64,cy:H*.34,w:42,h:28},
+        cowWing:{cx:W*.84,cy:H*.34,w:46,h:30}, board:{cx:W*.24,cy:H*.75,w:28,h:20}, shop:{cx:W*.50,cy:H*.75,w:33,h:22}, rank:{cx:W*.76,cy:H*.75,w:26,h:22}
+      } : {
+        pigWing:{cx:W*.28,cy:H*.26,w:48,h:32}, sheepWing:{cx:W*.72,cy:H*.26,w:46,h:30}, chickenWing:{cx:W*.28,cy:H*.53,w:42,h:28},
+        cowWing:{cx:W*.72,cy:H*.53,w:46,h:30}, board:{cx:W*.22,cy:H*.80,w:26,h:18}, shop:{cx:W*.52,cy:H*.80,w:27,h:20}, rank:{cx:W*.80,cy:H*.80,w:24,h:20}
+      };
+    }
+
+    function isInPropZone(barnKey, x, y, geo) {
+      const pad = isCowBarn(barnKey) ? 13 : 10;
+      if (x < geo.troughX + geo.troughW + pad && y > geo.troughY - 8) return true;
+      if (hasWaterDish(barnKey) && x > geo.waterX - pad && y > geo.waterY - 8) return true;
+      return false;
+    }
+
+    function pickValidPos(barnKey, geo) {
+      for (let i = 0; i < 16; i++) {
+        const x = geo.minX + 12 + Math.random() * Math.max(20, geo.maxX - geo.minX - 24);
+        const y = geo.minY + Math.random() * Math.max(10, geo.maxY - geo.minY - 6);
+        if (!isInPropZone(barnKey, x, y, geo)) return { x, y };
+      }
+      return { x: Math.round(W * 0.5), y: geo.minY + 12 };
+    }
+
+    function resolvePropCollision(barnKey, a, geo) {
+      a.x = Math.max(geo.minX, Math.min(geo.maxX, a.x));
+      a.y = Math.max(geo.minY, Math.min(geo.maxY, a.y));
+      const pad = isCowBarn(barnKey) ? 13 : 10, txMax = geo.troughX + geo.troughW + pad, tyMin = geo.troughY - 8;
+      if (a.x < txMax && a.y > tyMin) { if ((txMax - a.x) < (a.y - tyMin)) a.x = txMax; else a.y = tyMin; }
+      if (hasWaterDish(barnKey)) {
+        const wxMin = geo.waterX - pad, wyMin = geo.waterY - 8;
+        if (a.x > wxMin && a.y > wyMin) { if ((a.x - wxMin) < (a.y - wyMin)) a.x = wxMin; else a.y = wyMin; }
+      }
+    }
+
+    function createAnimal(species = 'pig', stage = 'adult', variant = null, initialDirty = false) {
+      const prefix = species === 'sheep' ? 's_' : (species === 'chicken' ? 'c_' : (species === 'cow' ? 'w_' : 'p_'));
+      const id = prefix + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+      const list = NAMES[species] || NAMES.pig;
+      const nameIdx = Math.floor(Math.random() * list.length);
+      const v = variant || (species === 'pig' ? 'pink' : (species === 'cow' ? 'classic' : 'white'));
+      const bKey = species === 'chicken' ? 'chicken1' : (species === 'cow' ? 'cow1' : (species === 'sheep' ? 'sheep1' : 'barn1'));
+      const geo = getBarnGeo(bKey), pos = pickValidPos(bKey, geo), cleanliness = species === 'chicken' ? 100 : (initialDirty ? 20 : 85);
+      return {
+        id, species, nameIdx, customName: null, stage, variant: v, fullness: 32, cleanliness,
+        needsGroom: species !== 'chicken' && cleanliness < 45,
+        happiness: stage === 'adult' ? 60 : 50, growth: stage === 'adult' ? 100 : 15, bubbles: 0,
+        wool: (species === 'sheep' && stage === 'adult') ? 100 : 0, shearProgress: 0,
+        milk: (species === 'cow' && stage === 'adult') ? 100 : 0, milkProgress: 0,
+        flies: (species === 'cow' && initialDirty) ? 2 : 0,
+        pettedToday: false, x: pos.x, y: pos.y, targetX: pos.x, targetY: pos.y,
+        walkTimer: 1 + Math.random() * 2, facingRight: Math.random() > 0.5,
+        jumpY: 0, jumpVy: 0, squishTimer: 0, happyTimer: 0, eatTimer: 0,
+        yawnTimer: 4 + Math.random() * 5, blinkTimer: 2 + Math.random() * 2, isBlinking: false,
+        treatBuff: false, messSpots: generateMessSpots(cleanliness)
+      };
+    }
+
+    function generateMessSpots(cleanliness) {
+      if (cleanliness >= 45) return [];
+      return Array.from({ length: 4 }, () => ({ lx: Math.round((Math.random() - .5) * 10), ly: Math.round(-4 - Math.random() * 6), r: 2 }));
+    }
+
+    const addHappiness = (a, amt, fromPet = false) => { a.happiness = Math.min((fromPet || a.pettedToday) ? 100 : 90, Math.max(0, a.happiness + amt)); };
+    const isBarnUnlocked = k => k === 'barn1' || Boolean(state?.upgrades[k + 'Unlocked']);
+    const getUnlockedBarnKeys = () => ALL_BARN_KEYS.filter(isBarnUnlocked);
+    const getWingUnlockedBarns = wingKey => WING_CONFIG[wingKey].barns.filter(isBarnUnlocked);
+    const getAllAnimals = () => getUnlockedBarnKeys().flatMap(k => state.barns[k].animals);
+
+    // ==================== 4. TASKS, LATCH & PHASE SYNC ====================
+    function getBarnTaskBreakdown(k) {
+      const b = state.barns[k];
+      if (!b || b.animals.length === 0) return { feed:0, groom:0, water:0, shear:0, milk:0, flies:0, clean:0, total:0 };
+      const feed = (b.troughFood <= 0 && b.animals.some(a => a.fullness < 55)) ? 1 : 0, clean = b.poops.length;
+      if (isChickenBarn(k)) { const water = b.waterClean < 50 ? 1 : 0; return { feed, groom:0, water, shear:0, milk:0, flies:0, clean, total: feed + water + clean }; }
+      const groom = b.animals.filter(a => a.needsGroom || a.cleanliness < 45).length;
+      if (isCowBarn(k)) {
+        const water = b.waterClean < 50 ? 1 : 0, milk = b.animals.filter(a => a.stage === 'adult' && (a.milk || 0) >= 100).length, flies = b.animals.filter(a => (a.flies || 0) > 0).length;
+        return { feed, groom, water, shear:0, milk, flies, clean, total: feed + water + groom + milk + flies + clean };
+      }
+      const shear = isSheepBarn(k) ? b.animals.filter(a => a.stage === 'adult' && (a.wool || 0) >= 100).length : 0;
+      return { feed, groom, water:0, shear, milk:0, flies:0, clean, total: feed + groom + shear + clean };
+    }
+
+    function isBarnComplete(k) {
+      const b = state.barns[k];
+      if (!b || b.animals.length === 0 || b.turnCompleted) return true;
+      if (getBarnTaskBreakdown(k).total === 0) { b.turnCompleted = true; return true; }
+      return false;
+    }
+
+    const areAllBarnsComplete = () => getUnlockedBarnKeys().every(isBarnComplete);
+
+    function onBarnTaskUpdated(k) {
+      if (state.phase === 'night') return;
+      const wasDone = state.barns[k].turnCompleted;
+      if (!wasDone && isBarnComplete(k)) {
+        sfxChime();
+        spawnPopup(`✅ ${tx(BARN_CONFIG[k]?.short)} ${L('이번 턴 완료!','All done!')}`, 50, 20);
+      }
+      if (areAllBarnsComplete() && state.phase === 'day') transitionFarmToSunset();
+      updateHUD(); saveGame();
+    }
+
+    function guaranteeFreshBarnTasks(k) {
+      const b = state.barns[k]; if (!b || b.animals.length === 0) return;
+      const geo = getBarnGeo(k), isSheep = isSheepBarn(k), isChicken = isChickenBarn(k), isCow = isCowBarn(k);
+      const hTarget = Math.max(1, Math.ceil(b.animals.length * 0.5));
+      let hCnt = b.animals.filter(a => a.fullness <= 35).length;
+      for (const a of b.animals) { if (hCnt >= hTarget) break; if (a.fullness > 35) { a.fullness = 28 + Math.floor(Math.random() * 8); hCnt++; } }
+      if (isChicken || isCow) b.waterClean = 20;
+      if (!isChicken) {
+        const gTarget = b.animals.length >= 3 ? 2 : 1;
+        let gCnt = b.animals.filter(a => a.cleanliness < 45).length;
+        for (const a of b.animals) { if (gCnt >= gTarget) break; if (a.cleanliness >= 45) { a.cleanliness = 20 + Math.floor(Math.random() * 5); gCnt++; } }
+        b.animals.forEach(a => { a.needsGroom = a.cleanliness < 45; a.messSpots = generateMessSpots(a.cleanliness); });
+      }
+      if (isCow) {
+        const fTarget = b.animals.length >= 3 ? 2 : 1;
+        let fCnt = b.animals.filter(a => (a.flies || 0) > 0).length;
+        for (const a of b.animals) { if (fCnt >= fTarget) break; if (!a.flies) { a.flies = 2 + (Math.random() < 0.35 ? 1 : 0); fCnt++; } }
+      }
+      const toSpawn = 1 + (Math.random() < 0.45 ? 1 : 0);
+      for (let i = 0; i < toSpawn && b.poops.length < 3; i++) {
+        const p = pickValidPos(k, geo);
+        b.poops.push({ id: 'poop_' + Math.random().toString(36).slice(2, 7), x: p.x, y: p.y, type: isSheep ? 'straw' : 'poop' });
+      }
+    }
+
+    function layCoopEggs(b, isTier2 = false) {
+      if (!b?.nests) return;
+      let laid = 0;
+      for (const hen of b.animals.filter(a => a.stage === 'adult' && a.fullness >= 40)) {
+        const idx = b.nests.findIndex(s => s === null); if (idx === -1) break;
+        if (laid === 0 || Math.random() < 0.6) {
+          let v = hen.variant || 'white';
+          const mutChance = (hen.treatBuff ? 0.35 : 0) + (isTier2 && v === 'white' ? 0.10 : 0);
+          if (mutChance > 0 && Math.random() < mutChance) v = Math.random() < 0.35 ? 'phoenix' : 'cloud';
+          b.nests[idx] = { variant: v }; laid++;
+        }
+      }
+    }
+
+    function transitionFarmToSunset() {
+      state.phase = 'sunset';
+      getUnlockedBarnKeys().forEach(k => {
+        const b = state.barns[k]; b.turnCompleted = false; b.troughFood = 0;
+        if (isChickenBarn(k)) layCoopEggs(b, isTier2Barn(k));
+        b.animals.forEach(a => {
+          a.fullness = Math.max(12, Math.round(a.fullness - 42));
+          if (a.species !== 'chicken') a.cleanliness = Math.max(15, Math.round(a.cleanliness - 42));
+          if (a.species === 'sheep' && a.stage === 'adult') a.wool = Math.min(100, (a.wool || 0) + 50);
+          if (a.species === 'cow' && a.stage === 'adult') a.milk = Math.min(100, (a.milk || 0) + 50);
+        });
+        guaranteeFreshBarnTasks(k);
+      });
+      sfxChime(); spawnPopup(L('🌇 노을이 졌어요! 저녁 돌봄을 시작해요!','🌇 Sunset! Time for evening care!'), 50, 18);
+      updateHUD(); saveGame();
+    }
+
+    function triggerTurnOffLights() {
+      if (state.phase !== 'sunset' || !areAllBarnsComplete()) return;
+      state.phase = 'night'; selectAnimal(null); sfxLullaby();
+      spawnPopup(L('🌙 불을 껐어요! 코 자는 동물들을 구경해 보세요','🌙 Lights out! Watch them sleep'), 50, 22);
+      updateHUD(); saveGame();
+    }
+
+    function triggerNextDayFromNight() {
+      if (state.phase !== 'night') return;
+      const summary = { completedDay: state.day, growthLogs: [], grownAdults: [], newborns: [], hatchedChicks: [], festivalTriggered: false };
+      getUnlockedBarnKeys().forEach(k => {
+        const b = state.barns[k], isSheep = isSheepBarn(k), isChicken = isChickenBarn(k), isCow = isCowBarn(k), isT2 = isTier2Barn(k);
+        b.turnCompleted = false; b.troughFood = 0;
+        if (isChicken && b.nests) {
+          const hasBuff = b.animals.some(a => a.treatBuff), chance = hasBuff ? 0.65 : 0.45;
+          for (let i = 0; i < b.nests.length; i++) {
+            const egg = b.nests[i];
+            if (egg && b.animals.length < 5 && Math.random() < chance) {
+              let v = egg.variant || 'white';
+              const mutChance = (hasBuff ? 0.35 : 0) + (isT2 ? 0.10 : 0);
+              if (v === 'white' && mutChance > 0 && Math.random() < mutChance) v = Math.random() < 0.35 ? 'phoenix' : 'cloud';
+              const chick = createAnimal('chicken', 'baby', v, false);
+              b.animals.push(chick); b.nests[i] = null;
+              summary.hatchedChicks.push({ name: getAnimalName(chick), variant: v });
+            }
+          }
+          if (summary.hatchedChicks.length) b.animals.forEach(a => { a.treatBuff = false; });
+        }
+        b.animals.forEach(a => {
+          const neg = isChicken ? (a.fullness < 30 || b.waterClean < 30) : (isCow ? (a.fullness < 30 || a.cleanliness < 30 || b.waterClean < 30) : (a.fullness < 30 || a.cleanliness < 30));
+          if (neg) a.happiness = Math.max(10, Math.round(a.happiness - 10));
+          if (a.stage === 'baby') {
+            if (neg) summary.growthLogs.push({ name: getAnimalName(a), gain: 0, bonus: false, halted: true });
+            else {
+              const hi = isChicken ? (a.fullness >= 70 && b.waterClean >= 70) : (a.fullness >= 70 && a.cleanliness >= 70);
+              const gain = hi ? 30 : 20;
+              a.growth = Math.min(100, a.growth + gain);
+              summary.growthLogs.push({ name: getAnimalName(a), gain, bonus: hi, halted: false });
+              if (a.growth >= 100) { a.stage = 'adult'; if (a.species === 'sheep') a.wool = 100; if (a.species === 'cow') a.milk = 100; summary.grownAdults.push(getAnimalName(a)); }
+            }
+          } else {
+            if (a.species === 'sheep') a.wool = Math.min(100, (a.wool || 0) + 50);
+            if (a.species === 'cow') a.milk = Math.min(100, (a.milk || 0) + 50);
+          }
+          a.pettedToday = false; a.fullness = Math.max(12, Math.round(a.fullness - 42));
+        });
+        if (isChicken) layCoopEggs(b, isT2);
+        else {
+          const happy = b.animals.filter(a => a.stage === 'adult' && a.happiness >= 75);
+          if (happy.length >= 2 && b.animals.length < 5 && Math.random() < 0.35) {
+            const hasBuff = b.animals.some(a => a.treatBuff), roll = Math.random();
+            const topC = (isT2 ? 0.15 : 0.10) + (hasBuff ? 0.18 : 0), rareC = (isT2 ? 0.33 : 0.25) + (hasBuff ? 0.18 : 0);
+            let v = isSheep ? 'white' : (isCow ? 'classic' : 'pink');
+            if (roll < topC) v = isSheep ? 'candy' : (isCow ? 'galaxy' : 'golden');
+            else if (roll < topC + rareC) v = isSheep ? 'cotton' : (isCow ? 'star' : 'spotted');
+            const baby = createAnimal(isSheep ? 'sheep' : (isCow ? 'cow' : 'pig'), 'baby', v, false);
+            b.animals.push(baby); b.animals.forEach(a => { a.treatBuff = false; });
+            summary.newborns.push({ name: getAnimalName(baby), species: baby.species, variant: v });
+          }
+        }
+        guaranteeFreshBarnTasks(k);
+      });
+      state.day += 1; state.phase = 'day';
+      if (state.day % 3 === 0 && !state.requests.some(r => r.isFestival)) { state.requests[0] = generateSupplyRequest(true); summary.festivalTriggered = true; }
+      saveGame(); openDaySummaryModal(summary);
+    }
+
+    // ==================== 5. HELPERS, MARKET & SAVE ====================
+    function tickBarnHelpers(dt) {
+      if (state.phase === 'night') return;
+      getUnlockedBarnKeys().forEach(k => {
+        const b = state.barns[k]; if (!b.helper) return;
+        if ((b.helperTimer = (b.helperTimer || 0) + dt) < 3.0) return;
+        b.helperTimer = 0;
+        const geo = getBarnGeo(k), isSheep = isSheepBarn(k), isChicken = isChickenBarn(k), isCow = isCowBarn(k);
+        if (b.helper === 'feeder') {
+          if (b.troughFood <= 0 && b.animals.some(a => a.fullness < 55)) {
+            b.troughFood = 140;
+            if (currentScene === k) {
+              sfxMunch();
+              for (let i = 0; i < 4; i++) spawnParticle('crumb', geo.troughX + 8 + Math.random() * 24, geo.troughY + 2, { color: (isSheep || isChicken || isCow) ? '#f7dc88' : '#f27935' });
+              spawnPopup(L('🌾 밥 담당이 통을 채웠어요!','🌾 Feeder refilled the trough!'), 32, 74);
+            }
+            onBarnTaskUpdated(k);
+          } else if (isCow && b.waterClean < 50) {
+            b.waterClean = 100; b.animals.forEach(a => addHappiness(a, 5));
+            if (currentScene === k) { sfxSplash(); for (let i = 0; i < 6; i++) spawnParticle('water', geo.waterX + 16, geo.waterY); spawnPopup(L('💧 밥 담당이 물통을 채웠어요!','💧 Feeder refilled water!'), 72, 74); }
+            onBarnTaskUpdated(k);
+          }
+        } else if (b.helper === 'bather') {
+          if ((isChicken || isCow) && b.waterClean < 50) {
+            b.waterClean = 100; b.animals.forEach(a => addHappiness(a, 6));
+            if (currentScene === k) { sfxSplash(); for (let i = 0; i < 6; i++) spawnParticle('water', geo.waterX + 14, geo.waterY); spawnPopup(L('💧 도우미가 물을 갈아줬어요!','💧 Helper refreshed water!'), 72, 74); }
+            onBarnTaskUpdated(k);
+          } else if (isCow && b.animals.some(a => (a.flies || 0) > 0)) {
+            const fCow = b.animals.find(a => (a.flies || 0) > 0);
+            fCow.flies = 0; fCow.happyTimer = 1.4; addHappiness(fCow, 8);
+            if (currentScene === k) { sfxPop(); for (let i = 0; i < 5; i++) spawnParticle('sparkle', fCow.x, fCow.y - 12); spawnPopup(L('🪰 도우미가 날파리를 쫓아줬어요!','🪰 Helper swatted flies!'), (fCow.x / W) * 100, (fCow.y / H) * 100 - 12); }
+            onBarnTaskUpdated(k);
+          } else if (!isChicken) {
+            const m = b.animals.find(a => a.needsGroom || a.cleanliness < 45);
+            if (m) {
+              m.needsGroom = false; m.cleanliness = 100; m.messSpots = []; m.bubbles = 0; m.happyTimer = 1.6;
+              addHappiness(m, 12);
+              if (m.stage === 'baby') { m.growth = Math.min(100, m.growth + 10); checkBabyGrowth(m); }
+              if (!isSheep && !isCow) {
+                const id = getByproductIdForAnimal('pig', m.variant);
+                state.inventory[id] = (state.inventory[id] || 0) + 1;
+                if (currentScene === k) { sfxChime(); for (let i = 0; i < 6; i++) spawnParticle('sparkle', m.x, m.y - 10); spawnPopup(`🫧 ${L('목욕 담당!','Helper!')} ${BYPRODUCT_META[id].icon}+1`, (m.x / W) * 100, (m.y / H) * 100 - 12); }
+              } else if (currentScene === k) {
+                sfxBrush(); for (let i = 0; i < 6; i++) spawnParticle('sparkle', m.x, m.y - 10); spawnPopup(isCow ? L('🪥 도우미 등 긁기 완료!','🪥 Helper brushed cow!') : L('🪮 도우미 빗질 완료!','🪮 Helper brushed sheep!'), (m.x / W) * 100, (m.y / H) * 100 - 12);
+              }
+              onBarnTaskUpdated(k);
+            }
+          }
+        } else if (b.helper === 'cleaner' && b.poops.length > 0) {
+          const po = b.poops.shift(), rew = state.upgrades.goldenBroom ? 14 : 7;
+          state.coins += rew;
+          if (currentScene === k) { sfxSweep(); for (let i = 0; i < 5; i++) spawnParticle('sparkle', po.x, po.y); spawnPopup(`🧹 ${L('청소 로봇!','Clean Bot!')} +${rew}🪙`, (po.x / W) * 100, (po.y / H) * 100); }
+          onBarnTaskUpdated(k);
+        }
+      });
+    }
+
+    function getFarmScore() {
+      if (!state) return 0;
+      const all = getAllAnimals(), rare = all.filter(a => !['pink','white','classic'].includes(a.variant)).length;
+      const exp = (state.upgrades.sheep1Unlocked ? 60 : 0) + (state.upgrades.chicken1Unlocked ? 65 : 0) + (state.upgrades.cow1Unlocked ? 80 : 0)
+        + (state.upgrades.barn2Unlocked ? 90 : 0) + (state.upgrades.sheep2Unlocked ? 100 : 0) + (state.upgrades.chicken2Unlocked ? 110 : 0) + (state.upgrades.cow2Unlocked ? 130 : 0);
+      return Math.round(state.fame + Math.floor(state.coins / 10) + all.length * 15 + rare * 30 + exp);
+    }
+
+    const getLeaderboard = () => [
+      ...NPC_RIVALS.map(r => ({ name: tx(r.name), score: r.score, title: tx(r.title), isMe: false })),
+      { name: `${state?.farmName || 'Dodo Farm'} (${L('나','Me')})`, score: getFarmScore(), title: L('힐링 목장주','Cozy Rancher'), isMe: true }
+    ].sort((a, b) => b.score - a.score);
+
+    function generateSupplyRequest(forceFestival = false) {
+      const pool = Array.from(new Set(state ? getAllAnimals().map(a => getByproductIdForAnimal(a.species, a.variant)) : ['mud_normal']));
+      if (!pool.length) pool.push('mud_normal');
+      const itemId = pool[Math.floor(Math.random() * pool.length)], meta = BYPRODUCT_META[itemId] || BYPRODUCT_META.mud_normal;
+      const clients = MARKET_CLIENTS[meta.species] || MARKET_CLIENTS.pig;
+      const clientIdx = Math.floor(Math.random() * clients.length);
+      const themeIdx = Math.floor(Math.random() * clients[clientIdx].themes.length);
+      const scale = 1 + Math.min(1.0, ((state?.day || 1) - 1) * 0.06), isFestival = forceFestival || Math.random() < 0.05, mult = isFestival ? 2 : 1;
+      const maxQ = meta.tier === 3 ? 4 : (meta.tier === 2 ? 6 : 8);
+      const req = Math.max(1, Math.min(maxQ, Math.round((1.5 + Math.random() * 2.2) * scale)));
+      return {
+        id: 'req_' + Math.random().toString(36).slice(2, 8), type: 'supply', itemId, clientIdx, themeIdx,
+        req, rewardCoins: Math.round(req * meta.baseVal * mult), rewardFame: Math.round(req * (10 + meta.tier * 5) * mult), isFestival
+      };
+    }
+
+    function formatSupplyRequest(r) {
+      const m = BYPRODUCT_META[r.itemId] || BYPRODUCT_META.mud_normal;
+      const clients = MARKET_CLIENTS[m.species] || MARKET_CLIENTS.pig;
+      const c = clients[(r.clientIdx || 0) % clients.length];
+      const th = c.themes[(r.themeIdx || 0) % c.themes.length];
+      return {
+        icon: r.isFestival ? '⭐' : c.icon,
+        client: r.isFestival ? L('마을 축제 위원회','Town Festival') : tx(c.name),
+        text: r.isFestival
+          ? L(`마을 축제 특별 납품! ${tx(m.name)} ${r.req}개를 급히 구해요!`, `Festival Special! Need ${r.req}x ${tx(m.name)}!`)
+          : L(`${tx(th)} ${tx(m.name)} ${r.req}개 부탁드려요!`, `${tx(th)} please send ${r.req}x ${tx(m.name)}!`)
+      };
+    }
+
+    function createEmptyBarn(k) {
+      const base = { troughFood:0, turnCompleted:false, helper:null, helperTimer:0, animals:[], poops:[], drops:[] };
+      if (isChickenBarn(k)) return { ...base, waterClean:20, nests:[null,null,null] };
+      if (isCowBarn(k)) return { ...base, waterClean:20 };
+      return base;
+    }
+
+    function createInitialState() {
+      const geo = getBarnGeo('barn1'), p = pickValidPos('barn1', geo), barns = {};
+      ALL_BARN_KEYS.forEach(k => { barns[k] = createEmptyBarn(k); });
+      state = {
+        lang: 'ko', farmName: 'Dodo Farm', day: 1, phase: 'day', coins: 60, inventory: createEmptyInventory(), fame: 20, treats: 2, devMode: false,
+        upgrades: { rainbowSponge:false, powerShower:false, goldenBroom:false, goldenShears:false, goldenBasket:false, bigBrush:false, goldenBucket:false, barn2Unlocked:false, sheep1Unlocked:false, sheep2Unlocked:false, chicken1Unlocked:false, chicken2Unlocked:false, cow1Unlocked:false, cow2Unlocked:false },
+        barns, requests: [], lastSavedAt: Date.now()
+      };
+      barns.barn1.animals = [createAnimal('pig','adult','pink',true), createAnimal('pig','baby','pink',false)];
+      barns.barn1.poops = [{ id:'poop_init', x:p.x, y:p.y, type:'poop' }];
+      state.inventory.mud_normal = 2;
+      state.requests = [generateSupplyRequest(), generateSupplyRequest(), generateSupplyRequest()];
+      return state;
+    }
+
+    function normalizeLoadedState(p) {
+      p.lang = p.lang === 'en' ? 'en' : 'ko';
+      p.farmName = (typeof p.farmName === 'string' && p.farmName.trim()) ? p.farmName.trim() : 'Dodo Farm';
+      p.devMode = Boolean(p.devMode);
+      if (!p.inventory) {
+        p.inventory = createEmptyInventory();
+        if (p.sparkleMud) p.inventory.mud_sparkle = p.sparkleMud;
+        if (p.wool) p.inventory.wool_white = p.wool;
+        if (p.eggs) p.inventory.egg_normal = p.eggs;
+      } else Object.keys(BYPRODUCT_META).forEach(k => { if (p.inventory[k] === undefined) p.inventory[k] = 0; });
+      p.upgrades = { rainbowSponge:false, powerShower:false, goldenBroom:false, goldenShears:false, goldenBasket:false, bigBrush:false, goldenBucket:false, barn2Unlocked:false, sheep1Unlocked:false, sheep2Unlocked:false, chicken1Unlocked:false, chicken2Unlocked:false, cow1Unlocked:false, cow2Unlocked:false, ...p.upgrades };
+      ALL_BARN_KEYS.forEach(k => {
+        if (!p.barns[k]) p.barns[k] = createEmptyBarn(k);
+        const b = p.barns[k];
+        if (!b.animals && b.pigs) { b.animals = b.pigs; delete b.pigs; }
+        b.animals ||= []; b.poops ||= []; b.drops ||= []; b.helperTimer = 0;
+        if (isChickenBarn(k)) { b.nests ||= [null,null,null]; b.waterClean ??= 20; b.nests = b.nests.map(s => s?.variant === 'golden' ? { variant:'phoenix' } : s); }
+        if (isCowBarn(k)) b.waterClean ??= 20;
+        b.drops.forEach(d => { d.itemId ||= (d.kind === 'wool' ? 'wool_white' : 'mud_sparkle'); });
+        b.animals.forEach(a => {
+          a.species ||= BARN_CONFIG[k].species;
+          if (a.nameIdx === undefined) {
+            const list = NAMES[a.species] || NAMES.pig;
+            const found = a.name ? list.findIndex(pair => pair[0] === a.name || pair[1] === a.name) : -1;
+            if (found >= 0) { a.nameIdx = found; a.customName = null; }
+            else if (a.name) { a.nameIdx = 0; a.customName = a.name; }
+            else { a.nameIdx = Math.floor(Math.random() * list.length); a.customName = null; }
+          }
+          if (a.species === 'sheep' && a.variant === 'black') a.variant = 'cotton';
+          if (a.species === 'sheep' && a.variant === 'golden') a.variant = 'candy';
+          if (a.species === 'chicken' && a.variant === 'golden') a.variant = 'phoenix';
+          a.pettedToday = Boolean(a.pettedToday ?? a.pettedThisTurn);
+          a.needsGroom = a.species !== 'chicken' && Boolean(a.needsGroom || a.needsBath || a.cleanliness < 45);
+          a.wool ??= (a.species === 'sheep' && a.stage === 'adult') ? 100 : 0; a.shearProgress ||= 0;
+          a.milk ??= (a.species === 'cow' && a.stage === 'adult') ? 100 : 0; a.milkProgress ||= 0;
+          a.flies ??= 0; a.jumpY = a.jumpVy = a.squishTimer = a.happyTimer = a.eatTimer = 0;
+          a.yawnTimer = 4; a.blinkTimer = 2; a.isBlinking = false;
+          a.messSpots = a.species === 'chicken' ? [] : generateMessSpots(a.cleanliness);
+        });
+      });
+      state = p;
+      p.requests = (Array.isArray(p.requests) && p.requests.length ? p.requests : [null,null,null]).map(r => {
+        if (!r || r.type !== 'supply' || !BYPRODUCT_META[r.itemId]) return generateSupplyRequest();
+        if (r.clientIdx === undefined) { r.clientIdx = Math.floor(Math.random() * 3); r.themeIdx = Math.floor(Math.random() * 3); }
+        return r;
+      });
+      return p;
+    }
+
+    function saveGame() { if (!state) return; state.lastSavedAt = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} }
+    function loadGame() {
+      try {
+        let raw = localStorage.getItem(SAVE_KEY) || MIGRATE_KEYS.map(k => localStorage.getItem(k)).find(Boolean);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed?.barns?.barn1 && parsed.day) { state = normalizeLoadedState(parsed); clampEntitiesToBounds(); saveGame(); return; }
+        }
+      } catch (e) {}
+      createInitialState(); saveGame();
+    }
+
+    function clampEntitiesToBounds() {
+      if (!state) return;
+      ALL_BARN_KEYS.forEach(k => {
+        const b = state.barns[k]; if (!b) return;
+        const geo = getBarnGeo(k);
+        b.animals.forEach(a => { resolvePropCollision(k, a, geo); a.targetX = Math.max(geo.minX, Math.min(geo.maxX, a.targetX)); a.targetY = Math.max(geo.minY, Math.min(geo.maxY, a.targetY)); });
+        [...b.poops, ...b.drops].forEach(o => {
+          o.x = Math.max(geo.minX + 10, Math.min(geo.maxX - 6, o.x)); o.y = Math.max(geo.minY, Math.min(geo.maxY - 4, o.y));
+          if (isInPropZone(k, o.x, o.y, geo)) { const p = pickValidPos(k, geo); o.x = p.x; o.y = p.y; }
+        });
+      });
+    }
+
+    // ==================== 6. AUDIO & RESIZE ====================
+    let audioCtx = null;
+    function getAC() {
+      if (!soundOn) return null;
+      if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+      if (audioCtx?.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+    function playTone(f1, f2, dur, type = 'triangle', vol = 0.09) {
+      const ac = getAC(); if (!ac) return;
+      const now = ac.currentTime, osc = ac.createOscillator(), g = ac.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(f1, now);
+      if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(f2, now + dur);
+      g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(vol, now + 0.01); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(g); g.connect(ac.destination); osc.start(now); osc.stop(now + dur + 0.02);
+    }
+    const sfxJump = () => playTone(290, 480, 0.09, 'triangle', 0.11);
+    const sfxPop = () => playTone(460 + Math.random() * 180, 820, 0.055, 'sine', 0.07);
+    const sfxScrub = () => playTone(320 + Math.random() * 100, 440, 0.05, 'triangle', 0.05);
+    const sfxBrush = () => playTone(240 + Math.random() * 70, 390, 0.065, 'sine', 0.06);
+    const sfxSnip = () => playTone(950 + Math.random() * 160, 420, 0.045, 'sawtooth', 0.055);
+    const sfxMilk = () => playTone(540 + Math.random() * 90, 340, 0.06, 'sine', 0.06);
+    const sfxSwat = () => playTone(760, 260, 0.05, 'triangle', 0.07);
+    const sfxSplash = () => playTone(680 + Math.random() * 240, 920, 0.04, 'sine', 0.04);
+    const sfxMunch = () => playTone(180 + Math.random() * 40, 110, 0.06, 'square', 0.04);
+    const sfxSweep = () => playTone(210, 130, 0.07, 'sawtooth', 0.04);
+    const sfxChime = () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => playTone(f, f, 0.2, 'triangle', 0.1), i * 75));
+    const sfxLullaby = () => [523.25, 440, 392, 329.63].forEach((f, i) => setTimeout(() => playTone(f, f, 0.35, 'sine', 0.08), i * 190));
+
+    function resizeCanvas() {
+      const r = stageEl.getBoundingClientRect(), cw = Math.max(100, r.width), ch = Math.max(100, r.height);
+      pixelScale = Math.max(2, Math.min(5, Math.round(Math.min(cw, ch) / 135)));
+      W = Math.ceil(cw / pixelScale); H = Math.ceil(ch / pixelScale);
+      canvas.width = W; canvas.height = H; ctx.imageSmoothingEnabled = false;
+      clampEntitiesToBounds(); positionMapPlaques();
+    }
+
+    function positionMapPlaques() {
+      const lay = getMapLayout();
+      [['plaquePigWing',lay.pigWing],['plaqueSheep',lay.sheepWing],['plaqueChicken',lay.chickenWing],['plaqueCow',lay.cowWing],['plaqueBoard',lay.board],['plaqueShop',lay.shop],['plaqueRank',lay.rank]].forEach(([id, it]) => {
+        const el = document.getElementById(id); if (!el) return;
+        el.style.left = `${(it.cx / W) * 100}%`; el.style.top = `${((it.cy + it.h / 2 + 8) / H) * 100}%`;
+      });
+    }
+
+    // ==================== 7. RENDERING ====================
+    const px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+    function spawnParticle(type, x, y, ex = {}) { particles.push({ type, x, y, vx: ex.vx ?? (Math.random() - .5) * 24, vy: ex.vy ?? (-18 - Math.random() * 16), life: ex.life ?? .85, maxLife: ex.life ?? .85, color: ex.color ?? (type === 'water' ? '#72c8ff' : '#ff7a8a'), size: ex.size ?? 2 }); }
+    function spawnPopup(text, xPct = 50, yPct = 35) {
+      const el = document.createElement('div'); el.className = 'float-popup'; el.textContent = text;
+      el.style.left = `${Math.max(18, Math.min(82, xPct))}%`; el.style.top = `${Math.max(10, Math.min(86, yPct))}%`;
+      document.getElementById('popupLayer').appendChild(el); setTimeout(() => el.remove(), 1550);
+    }
+
+    function drawFarmMap(t) {
+      const lay = getMapLayout(), midX = Math.round(W * 0.5);
+      px(0, 0, W, H, '#78b85c'); px(W*.05, H*.06, W*.4, H*.25, '#85c767'); px(W*.52, H*.42, W*.42, H*.34, '#85c767');
+      px(midX - 6, lay.pigWing.cy + 10, 12, lay.shop.cy - lay.pigWing.cy, '#d9a76c');
+      px(lay.pigWing.cx, lay.pigWing.cy + 14, lay.sheepWing.cx - lay.pigWing.cx, 10, '#d9a76c');
+      px(lay.board.cx, lay.board.cy + 8, lay.rank.cx - lay.board.cx, 9, '#d9a76c');
+      for (let fx = 6; fx < W - 6; fx += 14) { px(fx, 5, 4, 8, '#8c5332'); px(fx+1, 5, 2, 6, '#b57248'); px(fx, 9, 14, 2, '#9e6238'); px(fx, H-10, 4, 8, '#8c5332'); px(fx, H-6, 14, 2, '#9e6238'); }
+      const fCols = ['#fff4b8','#ff9eb5','#a3dcff'];
+      for (let i = 0; i < 16; i++) px(10 + ((i * 43) % Math.max(20, W - 20)), 18 + ((i * 37) % Math.max(20, H - 32)), 2, 2, fCols[i % 3]);
+
+      const drawB = (it, rc, wc, dim) => {
+        const x = it.cx - it.w/2, y = it.cy - it.h/2, w = it.w, h = it.h;
+        px(x+2, y+h-2, w, 3, 'rgba(42,24,16,.25)'); px(x+3, y+10, w-6, h-10, '#4a2416'); px(x+4, y+11, w-8, h-12, wc);
+        px(x+w/2-4, y+h-9, 8, 9, '#4a2416'); px(x+w/2-3, y+h-8, 6, 8, dim ? '#7a685e' : '#7a442a');
+        px(x, y+3, w, 9, '#4a2416'); px(x+1, y+4, w-2, 7, rc); px(x+4, y, w-8, 4, rc);
+      };
+      const alertDot = it => { const b = Math.round(Math.sin(t*7)*1.5), ax = it.cx-it.w/2, ay = it.cy-it.h/2-8+b; px(ax,ay,9,9,'#ff4d6d'); px(ax+4,ay+2,1,3,'#fff'); px(ax+4,ay+6,1,1,'#fff'); };
+
+      drawB(lay.pigWing, '#b8543d', '#e6b87c', false);
+      if (state.phase !== 'night' && getWingUnlockedBarns('pig').some(k => !isBarnComplete(k))) alertDot(lay.pigWing);
+      const sU = state.upgrades.sheep1Unlocked, cU = state.upgrades.chicken1Unlocked, wU = state.upgrades.cow1Unlocked;
+      drawB(lay.sheepWing, sU ? '#4f7d52' : '#7a7572', sU ? '#f7f1e3' : '#a8a29e', !sU);
+      if (sU && state.phase !== 'night' && getWingUnlockedBarns('sheep').some(k => !isBarnComplete(k))) alertDot(lay.sheepWing);
+      drawB(lay.chickenWing, cU ? '#d97a38' : '#7a7572', cU ? '#fff4d6' : '#a8a29e', !cU);
+      if (cU && state.phase !== 'night' && getWingUnlockedBarns('chicken').some(k => !isBarnComplete(k))) alertDot(lay.chickenWing);
+      drawB(lay.cowWing, wU ? '#3d5478' : '#7a7572', wU ? '#eef2fa' : '#a8a29e', !wU);
+      if (wU && state.phase !== 'night' && getWingUnlockedBarns('cow').some(k => !isBarnComplete(k))) alertDot(lay.cowWing);
+
+      const bx = lay.board.cx - lay.board.w/2, by = lay.board.cy - lay.board.h/2;
+      px(bx, by, lay.board.w, lay.board.h, '#4a2416'); px(bx+1, by+1, lay.board.w-2, lay.board.h-2, '#c98e55'); px(bx+4, by+4, 7, 6, '#fff6e0'); px(bx+14, by+5, 8, 7, '#ffe08a');
+      const sx = Math.round(lay.shop.cx - lay.shop.w / 2), sy = Math.round(lay.shop.cy - lay.shop.h / 2), shopRight = sx + lay.shop.w;
+      px(sx, sy+2, lay.shop.w, lay.shop.h-2, '#4a2416'); px(sx+1, sy+3, lay.shop.w-2, lay.shop.h-4, '#f0d5a8');
+      for (let ax = sx; ax < shopRight; ax += 6) {
+        const rw = Math.min(3, shopRight - ax); if (rw > 0) px(ax, sy, rw, 5, '#e85d5d');
+        const ww = Math.min(3, shopRight - (ax + 3)); if (ww > 0) px(ax + 3, sy, ww, 5, '#fffaf0');
+      }
+      const rx = lay.rank.cx - lay.rank.w/2, ry = lay.rank.cy - lay.rank.h/2;
+      px(rx+2, ry+9, lay.rank.w-4, 9, '#4a2416'); px(rx+3, ry+10, lay.rank.w-6, 7, '#c7bfb8'); px(lay.rank.cx-4, ry+1, 8, 7, '#ffd166');
+      drawPhaseTint();
+    }
+
+    function drawBarnScene(k, t) {
+      const cfg = BARN_CONFIG[k], b = state.barns[k], geo = getBarnGeo(k);
+      const theme = cfg.theme, isSpa = theme === 'spa', isSugar = theme === 'sugar', isCloud = theme === 'cloud', isGalaxy = theme === 'galaxy';
+      const isSheep = isSheepBarn(k), isChicken = isChickenBarn(k), isCow = isCowBarn(k);
+
+      px(0, 0, W, geo.floorY, cfg.wall);
+      if (isSpa) {
+        for (let r = 0; r < 4; r++) {
+          const sy = geo.roofH + 2 + r * 13; if (sy >= geo.wainscotY) break;
+          for (let sx = (r % 2) * 14; sx < W; sx += 28) { px(sx, sy, 26, 11, r % 2 ? '#bfb4a4' : '#c9bfb0'); px(sx, sy + 11, 26, 1, '#9c9182'); }
+        }
+      } else px(0, geo.roofH + 2, W, 5, cfg.wallTop);
+      px(0, geo.wainscotY, W, geo.floorY - geo.wainscotY, cfg.wain); px(0, geo.wainscotY, W, 2, cfg.wainLine);
+      if (!isSpa) for (let x = 14; x < W - 14; x += 14) { px(x, geo.wainscotY + 2, 1, geo.floorY - geo.wainscotY - 2, cfg.plankA); px(x + 1, geo.wainscotY + 2, 1, geo.floorY - geo.wainscotY - 2, cfg.plankB); }
+
+      const ww = isGalaxy ? Math.min(62, Math.max(42, Math.round(W * .34))) : Math.min(54, Math.max(36, Math.round(W * .28)));
+      const wh = Math.min(34, Math.max(22, geo.wainscotY - geo.roofH - 10)), wx = Math.round(W - ww - 20), wy = Math.round(geo.roofH + 6);
+      if (isGalaxy) {
+        px(wx - 2, wy - 2, ww + 4, wh + 4, '#4a2416'); px(wx - 1, wy - 1, ww + 2, wh + 2, '#d4a84f');
+        ctx.save(); ctx.beginPath(); ctx.rect(wx, wy, ww, wh); ctx.clip();
+        px(wx, wy, ww, wh, '#0f1333'); px(wx, wy + Math.round(wh * .5), ww, wh, '#1a204d');
+        for (let ax = 0; ax < ww; ax += 2) { const wave = Math.round(Math.sin(t * 2 + ax * 0.14) * 3); px(wx + ax, wy + 7 + wave, 2, 5, 'rgba(102,240,210,0.32)'); px(wx + ax, wy + 11 + wave, 2, 4, 'rgba(178,130,255,0.28)'); }
+        [[8,6],[17,10],[25,6],[34,12],[44,8],[14,20],[30,19],[48,18]].forEach(([sx, sy], i) => { if (sx < ww - 2 && sy < wh - 2) { const br = Math.sin(t * 4 + i * 1.6) > 0; px(wx + sx, wy + sy, br ? 2 : 1, br ? 2 : 1, br ? '#fff8c4' : '#a8c6ff'); } });
+        px(wx, wy, 4, 2, '#d4a84f'); px(wx, wy, 2, 4, '#d4a84f'); px(wx + ww - 4, wy, 4, 2, '#d4a84f'); px(wx + ww - 2, wy, 2, 4, '#d4a84f');
+        ctx.restore();
+        px(wx + Math.round(ww / 2) - 1, wy, 2, wh, '#b58b38'); px(wx - 3, wy + wh, ww + 6, 3, '#d4a84f');
+      } else {
+        px(wx - 2, wy - 2, ww + 4, wh + 4, '#4a2416');
+        ctx.save(); ctx.beginPath(); ctx.rect(wx, wy, ww, wh); ctx.clip();
+        if (state.phase === 'day') {
+          px(wx, wy, ww, wh, isCloud ? '#8cd6ff' : '#7cd0f5'); px(wx, wy + Math.round(wh * .52), ww, wh, isCloud ? '#d9f2ff' : '#b5e8fc');
+          const cSpd = isCloud ? 8 : 5;
+          px(wx + ((t * cSpd) % (ww + 22)) - 14, wy + 5, 14, 4, '#fff'); px(wx + ((t * (cSpd - 2) + 22) % (ww + 22)) - 14, wy + 12, 12, 3, '#fff');
+          if (isCloud) { px(wx + ((t * 6 + 10) % (ww + 22)) - 14, wy + wh - 9, 18, 6, '#fff'); px(wx, wy + wh - 5, ww, 5, '#eef8ff'); } else px(wx, wy + wh - 7, ww, 7, '#76b569');
+        } else if (state.phase === 'sunset') {
+          px(wx, wy, ww, wh, '#f28c6b'); px(wx, wy + Math.round(wh * .45), ww, wh, '#ffb870');
+          px(wx + Math.round(ww * .5) - 4, wy + wh - 13, 8, 6, '#ffe48a'); px(wx + ((t * 4) % (ww + 22)) - 14, wy + 6, 14, 4, '#ffd2b8'); px(wx, wy + wh - 7, ww, 7, isCloud ? '#ffd9c2' : '#6b6342');
+        } else {
+          px(wx, wy, ww, wh, '#1d2247'); px(wx, wy + Math.round(wh * .55), ww, wh, '#2a3261');
+          const tw = Math.sin(t * 4) > 0;
+          px(wx + 7, wy + 6, 2, 2, tw ? '#fff7bd' : '#a8b4e0'); px(wx + Math.round(ww * .5), wy + 10, 1, 1, '#fff7bd'); px(wx + ww - 12, wy + 6, 2, 2, !tw ? '#fff7bd' : '#a8b4e0');
+          px(wx + ww - 16, wy + 11, 6, 6, '#ffe98a'); px(wx + ww - 14, wy + 11, 4, 4, '#1d2247'); px(wx, wy + wh - 7, ww, 7, '#293d3d');
+        }
+        ctx.restore();
+        px(wx + Math.round(ww / 2) - 1, wy, 2, wh, isCloud ? '#c9973e' : '#6b3b26'); px(wx, wy + Math.round(wh / 2) - 1, ww, 2, isCloud ? '#c9973e' : '#6b3b26'); px(wx - 3, wy + wh, ww + 6, 3, isCloud ? '#e6ba63' : '#a6683d');
+      }
+
+      if (isSpa) {
+        const tw = Math.min(84, Math.round(W * .46)), tx = Math.round(W * .14), ty = geo.wainscotY + 4;
+        px(tx, ty, tw, 22, '#4a2416'); px(tx+2, ty+2, tw-4, 18, '#8c5332'); px(tx+4, ty+4, tw-8, 11, '#70c4d4'); px(tx + 10 + Math.round(Math.sin(t*3)*2), ty + 7, 14, 2, '#b8f0fa');
+        for (let i = 0; i < 6; i++) { const sx = tx + 8 + ((i * 13) % Math.max(12, tw - 16)), sy = ty - ((t * 8 + i * 7) % 20); ctx.fillStyle = `rgba(255,255,255,${(Math.max(0, 1 - (ty - sy) / 20) * .65).toFixed(2)})`; ctx.fillRect(Math.round(sx + Math.sin(t*2 + i)*2), Math.round(sy), 4, 3); }
+      } else if (isSugar) {
+        const gx = 18, gy = geo.roofH + 11; px(gx, gy, 42, 1, '#c978a8');
+        [[gx+5,'#ff85b3'],[gx+17,'#8cf0c2'],[gx+29,'#ffe485'],[gx+39,'#b8d8ff']].forEach(([cx, col]) => { px(cx-1, gy+1, 5, 5, '#8c4f73'); px(cx, gy+2, 3, 3, col); px(cx+1, gy+2, 1, 1, '#fff'); });
+      } else if (isCloud) {
+        for (let cx = 14; cx < W - 18; cx += 18) { px(cx, geo.wainscotY - 2, 12, 4, '#fff'); px(cx + 3, geo.wainscotY - 4, 6, 2, '#fff'); }
+      } else if (theme === 'star') {
+        const bx = 20, by = geo.roofH + 10; px(bx, by, 34, 1, '#5c3824');
+        [bx+5, bx+16, bx+27].forEach((sx, idx) => { px(sx, by+1, 5, 5, idx===1 ? '#ffd875' : '#8aa8ff'); px(sx+2, by+2, 1, 3, '#fff'); px(sx+1, by+3, 3, 1, '#fff'); });
+      } else if (isGalaxy) {
+        const tx = 20, ty = geo.wainscotY - 12; px(tx+4, ty+7, 2, 5, '#d4a84f'); px(tx+1, ty+11, 8, 1, '#d4a84f'); px(tx, ty+3, 12, 4, '#d4a84f'); px(tx+2, ty+4, 8, 2, '#ffe899');
+      }
+
+      px(0, geo.floorY, W, H - geo.floorY, cfg.floor); px(0, geo.floorY, W, 3, isGalaxy ? '#2d2b47' : (isCloud ? '#c9dced' : '#7a4a2b'));
+      if (isSpa) for (let py = geo.floorY + 12; py < H; py += 14) px(0, py, W, 1, '#a68967');
+      else if (isCloud) { px(W * .12, geo.floorY + 10, W * .76, (H - geo.floorY) * .6, '#fff'); for (let i = 0; i < 16; i++) px(16 + ((i * 37) % Math.max(20, W - 32)), geo.floorY + 9 + ((i * 21) % Math.max(12, H - geo.floorY - 16)), 6, 2, '#dcedfa'); }
+      else if (isGalaxy) { px(W * .14, geo.floorY + 11, W * .72, (H - geo.floorY) * .58, cfg.floorMid); for (let i = 0; i < 18; i++) px(16 + ((i * 41) % Math.max(20, W - 32)), geo.floorY + 9 + ((i * 23) % Math.max(12, H - geo.floorY - 16)), 1, 1, Math.sin(t * 3 + i) > 0 ? '#fff6bd' : '#a8b8ff'); }
+      else { px(W * .14, geo.floorY + 11, W * .72, (H - geo.floorY) * .58, cfg.floorMid); for (let i = 0; i < 28; i++) px(14 + ((i * 37) % Math.max(20, W - 28)), geo.floorY + 8 + ((i * 23) % Math.max(12, H - geo.floorY - 14)), 3 + (i % 3), 1, isSugar ? (i % 2 ? '#fff' : '#c2ffdc') : (i % 3 === 0 ? '#fff0a8' : '#cfa04c')); }
+
+      [2, W - 12].forEach(x => { px(x, geo.roofH, 10, H - geo.roofH, cfg.pil); px(x+2, geo.roofH, 3, H - geo.roofH, cfg.pilHi); px(x, geo.roofH, 1, H - geo.roofH, '#3d251b'); px(x+9, geo.roofH, 1, H - geo.roofH, '#3d251b'); });
+      px(0, 0, W, geo.roofH, cfg.roof);
+      for (let r = 0; r < 3; r++) for (let sx = (r % 2) * 8 - 8; sx < W; sx += 16) { px(sx, r*7, 15, 6, isSugar ? ((sx + r * 8) % 32 === 0 ? cfg.roofHi : cfg.roof) : (r === 0 ? cfg.roofHi : cfg.roof)); px(sx, r*7+5, 15, 1, '#3d251b'); }
+      px(0, geo.roofH - 1, W, 2, '#3d251b');
+
+      const lx = Math.round(W * .42), ly = geo.roofH + 1;
+      px(lx+3, ly, 2, 5, '#3d251b'); px(lx, ly+5, 8, 9, '#4a2416'); px(lx+1, ly+6, 6, 7, state.phase !== 'day' ? '#ffe875' : '#e8dec8');
+
+      if (isChicken) drawCoopNests(geo, b.nests, t);
+      if (hasWaterDish(k)) drawWaterDish(geo, b.waterClean, t, isCow);
+      drawTrough(geo, b.troughFood, isSpa, isSheep || isChicken || isCow);
+      drawBarnHelperSprite(k, t);
+
+      for (const po of b.poops) {
+        if (po.type === 'straw') { px(po.x-5, po.y-2, 10, 3, '#b88535'); px(po.x-4, po.y-4, 8, 2, '#e8c166'); px(po.x-2, po.y-5, 4, 1, '#fff0a8'); }
+        else { px(po.x-4, po.y-2, 8, 4, '#4a2416'); px(po.x-3, po.y-4, 6, 3, '#6e452e'); px(po.x-1, po.y-6, 2, 2, '#87573c'); }
+      }
+      for (const d of b.drops) drawFloorDrop(d, t);
+      [...b.animals].sort((a, z) => a.y - z.y).forEach(a => drawAnimalInteger(a, t));
+      if (isSugar) for (let i = 0; i < 8; i++) px(16 + ((i * 29 + Math.round(Math.sin(t + i) * 5)) % Math.max(20, W - 32)), geo.floorY + ((H - geo.floorY) - ((t * 6 + i * 19) % Math.max(20, H - geo.floorY))), 2, 2, i % 2 ? '#fff' : '#c2ffdc');
+      drawParticles(); drawPhaseTint(lx + 4, ly + 10); drawToolCursor();
+    }
+
+    function drawBarnHelperSprite(k, t) {
+      const b = state.barns[k]; if (!b.helper) return;
+      const geo = getBarnGeo(k);
+      if (b.helper === 'cleaner') {
+        const x = Math.round(W * .5 + Math.sin(t * 1.1) * (W * .25)), y = Math.round(geo.floorY + 12);
+        px(x-6, y+2, 12, 2, 'rgba(59,35,34,.28)'); px(x-6, y-3, 12, 6, '#4a2416'); px(x-5, y-2, 10, 4, '#d6e4f0'); px(x-4, y-2, 8, 2, '#fff'); px(x-1, y-1, 2, 1, Math.sin(t*6) > 0 ? '#4ecdc4' : '#ff6b8b');
+      } else {
+        const hx = b.helper === 'feeder' ? geo.troughX + geo.troughW + 8 : W - 26, hy = b.helper === 'feeder' ? geo.troughY + 4 : geo.floorY + 18;
+        const bob = (state.phase !== 'night' && Math.sin(t*3.5) > .3) ? -1 : 0;
+        px(hx-4, hy+1, 8, 2, 'rgba(59,35,34,.28)'); px(hx-4, hy-7+bob, 8, 8, '#4a2416'); px(hx-3, hy-6+bob, 6, 6, b.helper === 'feeder' ? '#5ea852' : '#5ea8e6');
+        px(hx-3, hy-11+bob, 6, 5, '#4a2416'); px(hx-2, hy-10+bob, 4, 3, '#ffd9c2'); px(hx-2, hy-9+bob, 1, 1, '#2a120b'); px(hx+1, hy-9+bob, 1, 1, '#2a120b');
+        px(hx-5, hy-12+bob, 10, 2, '#e8b954'); px(hx-3, hy-14+bob, 6, 2, '#f7dc88'); px(hx-3, hy-12+bob, 6, 1, b.helper === 'feeder' ? '#e85d5d' : '#4a90d9');
+      }
+    }
+
+    function drawFloorDrop(d, t) {
+      const bob = Math.round(Math.sin(t*5 + d.phase)*2), dx = Math.round(d.x), dy = Math.round(d.y + bob), id = d.itemId || 'mud_sparkle';
+      px(dx-4, Math.round(d.y)+2, 8, 2, 'rgba(59,35,34,.25)');
+      if (id.startsWith('wool_')) {
+        const c = id === 'wool_candy' ? ['#9ef2bd','#eafff2','#6cd99a','#fff'] : (id === 'wool_pink' ? ['#ffc4d6','#fff0f5','#f09cb6','#ff866b'] : ['#f7f1e3','#fff','#ded4c3','#ff866b']);
+        px(dx-5,dy-4,10,8,'#4a2416'); px(dx-4,dy-3,8,6,c[0]); px(dx-3,dy-2,4,2,c[1]); px(dx-1,dy,4,2,c[2]); px(dx+2,dy-2,2,1,c[3]);
+      } else if (id === 'mud_normal') { px(dx-4,dy-3,8,6,'#4a2416'); px(dx-3,dy-2,6,4,'#8c5a3c'); px(dx-2,dy-2,3,2,'#b07856'); }
+      else if (id === 'mud_golden') { px(dx-5,dy-4,10,7,'#4a2416'); px(dx-4,dy-3,8,5,'#ffd65c'); px(dx-3,dy-2,4,2,'#fffbe0'); px(dx-1,dy-2,1,1,'#fff'); }
+      else { px(dx-4,dy-4,8,7,'#4a2416'); px(dx-3,dy-3,6,5,'#b87ae8'); px(dx-2,dy-2,3,2,'#ffe88a'); px(dx-1,dy-2,1,1,'#fff'); }
+    }
+
+    function drawCoopNests(geo, nests, t) {
+      getCoopNestPositions(geo).forEach((pos, i) => {
+        const nx = pos.x - 12, ny = pos.y - 6;
+        px(nx,ny,24,15,'#4a2416'); px(nx+1,ny+1,22,13,'#9e6238'); px(nx+2,ny+2,20,9,'#5c3422'); px(nx+3,ny+7,18,4,'#e8c166'); px(nx+5,ny+6,14,2,'#fff0a8');
+        const egg = nests?.[i];
+        if (egg) {
+          const ex = pos.x, ey = pos.y + 1, ph = egg.variant === 'phoenix', cl = egg.variant === 'cloud';
+          px(ex-3,ey-5,6,7,'#4a2416'); px(ex-2,ey-4,4,5, ph?'#ff6a2b':(cl?'#b8e6ff':'#fff8e8')); px(ex-1,ey-3,2,2, ph?'#fff078':(cl?'#f0faff':'#fff'));
+          if (ph && Math.sin(t*7+i)>0) { px(ex,ey-7,1,2,'#ffd633'); px(ex+2,ey-6,1,1,'#ff4d2e'); }
+        }
+      });
+    }
+
+    function drawWaterDish(geo, clean, t, isLarge = false) {
+      const { waterX:x, waterY:y, waterW:w, waterH:h } = geo;
+      px(x-1,y+h-2,w+2,3,'rgba(59,35,34,.25)'); px(x,y+3,w,h-3,'#4a2416'); px(x+1,y+4,w-2,h-5, isLarge ? '#8c9eb5' : '#e8dfd5'); px(x+2,y+4,w-4,2, isLarge ? '#c2d3e8' : '#fff');
+      if (clean >= 50) { px(x+3,y+4,w-6,isLarge?6:5,'#6ec6ff'); px(x+7+Math.round(Math.sin(t*4)*2),y+5,isLarge?8:6,1,'#e0f6ff'); }
+      else { px(x+3,y+5,w-6,isLarge?5:4,'#7d9e6b'); px(x+6,y+6,5,1,'#5d7a4e'); if (Math.sin(t*6)>0) { px(x+w/2-1,y-4,2,4,'#ff4d6d'); px(x+w/2-1,y+1,2,1,'#ff4d6d'); } }
+    }
+
+    function drawPhaseTint(lx, ly) {
+      if (state.phase === 'sunset') { ctx.fillStyle = 'rgba(255,130,75,.14)'; ctx.fillRect(0,0,W,H); }
+      else if (state.phase === 'night') {
+        ctx.fillStyle = 'rgba(18,20,52,.48)'; ctx.fillRect(0,0,W,H);
+        if (lx !== undefined) { const g = ctx.createRadialGradient(lx,ly,4,lx,ly,72); g.addColorStop(0,'rgba(255,224,125,.4)'); g.addColorStop(1,'rgba(255,180,90,0)'); ctx.fillStyle = g; ctx.fillRect(0,0,W,H); }
+      }
+    }
+
+    function drawTrough(geo, food, isSpa, isGrain) {
+      const { troughX:x, troughY:y, troughW:w, troughH:h } = geo;
+      px(x-2,y+h-2,w+4,4,'rgba(59,35,34,.25)'); px(x+2,y,w-4,5,'#5c3422'); px(x+4,y+2,w-8,4,'#3b2116');
+      if (food > 0) {
+        const layers = Math.ceil((food / 100) * 4);
+        for (let i = 0; i < layers; i++) {
+          const fy = y + 5 - i; px(x+5+i, fy, w-10-i*2, 3, isGrain ? '#f2cc5a' : '#e8b954');
+          if (i >= 1) {
+            if (isGrain) { px(x+10,fy-1,5,2,'#6eb856'); px(x+w-18,fy-1,5,2,'#6eb856'); px(x+Math.round(w*.4),fy,4,1,'#fff3b0'); }
+            else { px(x+9,fy,4,2,'#f27935'); px(x+22,fy-1,5,2,'#f27935'); px(x+16,fy-1,4,2,'#7ac466'); }
+          }
+        }
+      }
+      px(x,y+6,w,h-6,'#4a2416'); px(x+1,y+7,w-2,h-8, isSpa?'#7d5338':'#9c5d39'); px(x+2,y+7,w-4,3, isSpa?'#a87554':'#c48052');
+    }
+
+    function getCowHeadPos(a) {
+      const isBaby = a.stage === 'baby';
+      return { x: Math.round(a.x) + (a.facingRight ? (isBaby ? 5 : 8) : (isBaby ? -5 : -8)), y: Math.round(a.y + Math.round(a.jumpY)) - (isBaby ? 8 : 12) };
+    }
+
+    function drawAnimalInteger(a, t) {
+      const isBaby = a.stage === 'baby', isSheep = a.species === 'sheep', isChicken = a.species === 'chicken', isCow = a.species === 'cow';
+      const pal = (PALETTES[a.species]?.[a.variant]) || PALETTES.pig.pink;
+      const grid = isChicken ? (isBaby ? SPRITES.chick : SPRITES.chicken_adult)
+        : isCow ? (isBaby ? SPRITES.cow_baby : SPRITES.cow_adult)
+        : isSheep ? (isBaby ? (a.variant === 'candy' ? SPRITES.sheep_candy_baby : SPRITES.sheep_baby)
+          : (a.wool >= 100 ? (a.variant === 'candy' ? SPRITES.sheep_candy_fluffy : SPRITES.sheep_fluffy) : SPRITES.sheep_sheared))
+        : (isBaby ? SPRITES.pig_baby : SPRITES.pig_adult);
+
+      const sleep = state.phase === 'night', bob = (!sleep && Math.sin(t*4 + a.x) > .35) ? -1 : 0;
+      const dx = Math.round(a.x), dy = Math.round(a.y + Math.round(a.jumpY) + bob);
+      if (currentTool === 'inspect' && a.id === selectedAnimalId) { const rw = isCow ? (isBaby ? 18 : 26) : (isBaby ? 16 : 24); px(dx-rw/2, Math.round(a.y)-2, rw, 4, 'rgba(94,168,230,.75)'); }
+      const sw = isCow ? (isBaby ? 14 : 22) : (isBaby ? 12 : 20); px(dx-sw/2, Math.round(a.y)-1, sw, 3, 'rgba(59,35,34,.28)');
+      drawPixelGrid(grid, dx, dy, pal, a.facingRight, sleep ? 'sleep' : (a.happyTimer > 0 ? 'happy' : (a.isBlinking ? 'blink' : 'open')), a.squishTimer > 0);
+
+      if (isCow && a.variant === 'star') (isBaby ? [[-3,-7],[2,-6],[0,-9]] : [[-5,-10],[1,-11],[5,-9],[-1,-7]]).forEach(([ox, oy], i) => { const ph = Math.sin(t * 5 + i * 2.1 + a.x); if (ph > 0.1) px(dx + ox, dy + oy, 1, 1, ph > 0.65 ? '#fff' : '#fff4a8'); });
+      else if (isCow && a.variant === 'galaxy') (isBaby ? [[-4,-7],[-1,-8],[2,-6],[4,-8],[0,-5]] : [[-6,-10],[-3,-11],[0,-9],[3,-12],[6,-10],[2,-7],[-2,-7],[5,-8]]).forEach(([ox, oy], i) => { px(dx + ox, dy + oy, 1, 1, Math.sin(t * 3.8 + i * 1.7 + a.x) > 0.5 ? '#fff' : (i % 2 ? '#c2f0ff' : '#e0ccff')); });
+
+      if (isSheep && !isBaby && a.wool >= 100 && !sleep) { const fy = dy - 19 + Math.round(Math.sin(t*5+a.x)); px(dx-1,fy,3,1, a.variant==='candy'?'#c2ffdc':'#fff6a6'); px(dx,fy-1,1,3,'#fff'); }
+      else if (isCow && !isBaby && a.milk >= 100 && !sleep) {
+        const fy = dy - 20 + Math.round(Math.sin(t*5+a.x)); px(dx-2, fy-1, 4, 4, '#4a2416'); px(dx-1, fy, 2, 2, a.variant==='galaxy'?'#c2f0ff':(a.variant==='star'?'#e0ccff':'#fff'));
+        if (a.milkProgress > 0) { px(dx-7, dy-23, 14, 3, '#4a2416'); px(dx-6, dy-22, Math.round(12 * (a.milkProgress / 100)), 1, '#fff'); }
+      } else if (isChicken && a.variant === 'phoenix' && !sleep) { const fy = dy - (isBaby ? 12 : 17) + Math.round(Math.sin(t*7+a.x)); px(dx,fy,2,2,'#ff592b'); px(dx,fy-1,1,1,'#fff078'); }
+      else if (a.treatBuff) { const g = Math.sin(t*6) > 0 ? '#ffe875' : '#fff', hy = dy - (isBaby ? 13 : 19); px(dx-1,hy,3,1,g); px(dx,hy-1,1,3,g); }
+
+      if (isCow && (a.flies || 0) > 0 && !sleep) {
+        const hp = getCowHeadPos(a);
+        for (let i = 0; i < a.flies; i++) {
+          const ang = t * (6.5 + i * 1.3) + i * 2.1, fx = Math.round(hp.x + Math.cos(ang) * (5 + i)), fy = Math.round(hp.y + Math.sin(ang * 1.4) * 3.5);
+          px(fx, fy, 2, 1, '#261812'); if (Math.sin(t * 28 + i) > 0) px(fx, fy - 1, 1, 1, '#e8f4ff');
+        }
+      }
+      if (!isChicken && (a.cleanliness < 45 || a.needsGroom) && a.messSpots?.length) {
+        const sc = isBaby ? .65 : 1;
+        for (const m of a.messSpots) { const mx = dx + Math.round(m.lx*sc), my = dy + Math.round(m.ly*sc) - 2; if (isSheep || isCow) { px(mx,my,3,1,'#e8b954'); px(mx+1,my-1,1,2,'#9e6b2b'); } else px(mx,my,m.r,m.r,'#6e452e'); }
+      }
+      if (!isSheep && !isChicken && !isCow && a.bubbles > 5) {
+        const cnt = Math.min(8, Math.ceil(a.bubbles / 12)), cols = state.upgrades.rainbowSponge ? ['rgba(255,200,220,.88)','rgba(200,245,255,.88)','rgba(255,245,190,.88)'] : ['rgba(230,250,255,.88)'];
+        const sx = isBaby ? 10 : 16, sy = isBaby ? 7 : 10;
+        for (let i = 0; i < cnt; i++) { const bx = dx - Math.floor(sx/2) + ((i*5)%sx), by = dy - 4 - ((i*3)%sy); px(bx-1,by-1,3,3,cols[i%cols.length]); px(bx-1,by-1,1,1,'#fff'); }
+      }
+    }
+
+    function drawParticles() {
+      for (const p of particles) {
+        ctx.save(); ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        const x = Math.round(p.x), y = Math.round(p.y);
+        if (p.type === 'heart') { px(x-2,y-1,2,2,p.color); px(x+1,y-1,2,2,p.color); px(x-1,y,3,2,p.color); px(x,y+2,1,1,p.color); }
+        else if (p.type === 'sparkle') { px(x,y-2,1,5,'#fff6a6'); px(x-2,y,5,1,'#fff6a6'); }
+        else if (p.type === 'water') px(x,y,2,3,p.color || '#72c8ff');
+        else if (p.type === 'woolpuff') { px(x-2,y-1,4,3,p.color||'#fff'); px(x-1,y-2,2,1,'#fff'); }
+        else px(x,y,p.size,p.size,p.color);
+        ctx.restore();
+      }
+    }
+
+    function drawToolCursor() {
+      if (!pointer.down || currentScene === 'map' || state.phase === 'night') return;
+      const x = Math.round(pointer.x), y = Math.round(pointer.y), isS = isSheepBarn(currentScene), isC = isChickenBarn(currentScene), isW = isCowBarn(currentScene);
+      if (currentTool === 'groom') {
+        if (isC) { px(x-4,y-4,8,6,'#4a2416'); px(x-3,y-3,6,4,'#6ec6ff'); px(x-2,y-2,2,1,'#fff'); }
+        else if (isW) { px(x-6,y-4,12,5,'#4a2416'); px(x-5,y-3,10,3, state.upgrades.bigBrush?'#ffd166':'#a6683d'); px(x-5,y+1,10,3,'#f5e4c3'); }
+        else if (isS) { px(x-5,y-3,10,5,'#4a2416'); px(x-4,y-2,8,3,'#c98e55'); px(x-4,y+2,8,2,'#f0dec2'); }
+        else { px(x-6,y-4,12,8,'#4a2416'); px(x-5,y-3,10,6, state.upgrades.rainbowSponge?'#ff99c8':'#ffe066'); }
+      } else if (currentTool === 'finish') {
+        if (isC) { px(x-6,y-4,12,7,'#4a2416'); px(x-5,y-3,10,5, state.upgrades.goldenBasket?'#ffd166':'#c98e55'); }
+        else if (isW) { px(x-5,y-4,10,8,'#4a2416'); px(x-4,y-3,8,6, state.upgrades.goldenBucket?'#ffd166':'#b8c7d9'); px(x-3,y-2,6,2,'#fff'); }
+        else if (isS) { px(x-4,y-5,8,3,'#4a2416'); px(x-3,y-4,6,1, state.upgrades.goldenShears?'#ffd166':'#d6e0eb'); px(x-2,y-2,4,3,'#e85d5d'); }
+        else { px(x-5,y-10,10,5,'#4a2416'); px(x-4,y-9,8,3, state.upgrades.powerShower?'#ffd166':'#c8d6e5'); }
+      } else if (currentTool === 'broom') { px(x-1,y-12,2,10,'#8c5332'); px(x-5,y-2,10,5, state.upgrades.goldenBroom?'#ffd166':'#e0b15e'); }
+    }
+
+    // ==================== 8. INTERACTIONS & LOOP ====================
+    const pointer = { down:false, x:0, y:0, lastX:0, lastY:0, moved:0, rub:0, downTime:0, swatted:false };
+    const getLogicalPos = e => { const r = canvas.getBoundingClientRect(); return { x:((e.clientX-r.left)/r.width)*W, y:((e.clientY-r.top)/r.height)*H }; };
+    const findAnimalAt = (b, x, y) => [...b.animals].sort((a, z) => z.y - a.y).find(a => { const r = a.species === 'cow' ? (a.stage === 'baby' ? 16 : 21) : (a.stage === 'baby' ? 14 : 18); return Math.abs(x - a.x) < r && y > a.y - r * 1.25 && y < a.y + 6; }) || null;
+
+    function trySwatCowFly(barnKey, barn, pos) {
+      for (const a of [...barn.animals].sort((x, z) => z.y - x.y)) {
+        if (a.species !== 'cow' || !a.flies) continue;
+        const hp = getCowHeadPos(a);
+        if (Math.hypot(pos.x - hp.x, pos.y - hp.y) < 16 || (currentTool === 'pet' && Math.abs(pos.x - a.x) < 20 && pos.y > a.y - 24 && pos.y < a.y + 6)) {
+          a.flies = Math.max(0, a.flies - 1); a.squishTimer = 0.16; sfxSwat();
+          for (let i = 0; i < 4; i++) spawnParticle('sparkle', hp.x + (Math.random() - .5) * 6, hp.y + (Math.random() - .5) * 4);
+          if (a.flies === 0) {
+            a.happyTimer = 1.6; addHappiness(a, 10); hopAnimal(a); sfxChime();
+            spawnPopup(L('🪰 날파리 쫓기 완료! 시원해요~','🪰 All flies swatted!'), (a.x/W)*100, (a.y/H)*100 - 14);
+            onBarnTaskUpdated(barnKey);
+          } else spawnPopup(L(`🪰 톡! 날파리 ${a.flies}마리 남음`,`🪰 Swat! ${a.flies} flies left`), (a.x/W)*100, (a.y/H)*100 - 14);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      if (storageOpen) toggleStorageDropdown(false);
+      if (currentScene === 'map') return;
+      canvas.setPointerCapture(e.pointerId); getAC();
+      const pos = getLogicalPos(e);
+      Object.assign(pointer, { down:true, x:pos.x, lastX:pos.x, y:pos.y, lastY:pos.y, moved:0, rub:0, downTime:performance.now(), swatted:false });
+      const barn = state.barns[currentScene], geo = getBarnGeo(currentScene), isS = isSheepBarn(currentScene), isC = isChickenBarn(currentScene), isW = isCowBarn(currentScene);
+
+      if (currentTool === 'inspect') { const hit = findAnimalAt(barn, pos.x, pos.y); selectAnimal(hit ? hit.id : null); if (hit) sfxPop(); return; }
+      if (state.phase === 'night') { spawnPopup(L('🌙 코 자고 있어요! 상단 [☀️ 다음 날]을 눌러주세요','🌙 Sleeping! Tap [☀️ Next Day] above'), 50, 26); return; }
+
+      for (let i = barn.drops.length - 1; i >= 0; i--) {
+        const d = barn.drops[i];
+        if (Math.hypot(pos.x - d.x, pos.y - d.y) < 16) {
+          barn.drops.splice(i, 1);
+          const id = d.itemId || 'mud_normal', meta = BYPRODUCT_META[id] || BYPRODUCT_META.mud_normal, val = d.val || 1;
+          state.inventory[id] = (state.inventory[id] || 0) + val;
+          sfxChime(); for (let k = 0; k < 6; k++) spawnParticle('sparkle', d.x, d.y);
+          spawnPopup(`+${val} ${tx(meta.name)} ${meta.icon}`, (d.x/W)*100, (d.y/H)*100);
+          updateHUD(); saveGame(); return;
+        }
+      }
+      if (isW && trySwatCowFly(currentScene, barn, pos)) { pointer.swatted = true; return; }
+      if (currentTool === 'feed') {
+        if (isW) {
+          if (pos.x > geo.waterX - 8 && pos.y > geo.waterY - 8) tryRefreshWater(currentScene, geo);
+          else if (pos.x < geo.troughX + geo.troughW + 8 && pos.y > geo.troughY - 8) tryFillTrough(currentScene, geo);
+          else if (barn.troughFood <= 0 && barn.animals.some(a => a.fullness < 55)) tryFillTrough(currentScene, geo);
+          else if (barn.waterClean < 50) tryRefreshWater(currentScene, geo);
+          else tryFillTrough(currentScene, geo);
+          return;
+        }
+        tryFillTrough(currentScene, geo); return;
+      }
+      if (isC && currentTool === 'groom') { tryRefreshWater(currentScene, geo); return; }
+      if (isC && barn.nests) {
+        const nPos = getCoopNestPositions(geo);
+        for (let i = 0; i < nPos.length; i++) {
+          if (barn.nests[i] && Math.hypot(pos.x - nPos[i].x, pos.y - nPos[i].y) < 15) {
+            if (currentTool === 'finish') harvestNestEgg(currentScene, i, nPos[i]);
+            else spawnPopup(L('🧺 바구니로 수확하거나, 두면 내일 부화할 수도 있어요!','🧺 Use Basket to collect, or leave to hatch!'), 50, 26);
+            return;
+          }
+        }
+      }
+      const hit = findAnimalAt(barn, pos.x, pos.y);
+      if (hit) {
+        if (currentTool === 'treat') giveTreat(currentScene, hit);
+        else if (currentTool === 'pet') hit.squishTimer = 0.22;
+        else if (!isC && currentTool === 'groom' && !hit.needsGroom && hit.cleanliness >= 45) spawnPopup(isW ? L('이미 등이 시원해요! 🪥','Already brushed! 🪥') : (isS ? L('이미 털이 보들보들해요! 🐑','Already fluffy! 🐑') : L('이미 깨끗해요! 🫧','Already clean! 🫧')), (hit.x/W)*100, (hit.y/H)*100 - 10);
+        else if (currentTool === 'finish' && isS && (hit.stage === 'baby' || hit.wool < 100)) spawnPopup(L('아직 털이 덜 자랐어요! ✂️','Wool not ready yet! ✂️'), (hit.x/W)*100, (hit.y/H)*100 - 10);
+        else if (currentTool === 'finish' && isW && (hit.stage === 'baby' || hit.milk < 100)) spawnPopup(L('아직 우유가 덜 차 있어요! 🪣','Milk not ready yet! 🪣'), (hit.x/W)*100, (hit.y/H)*100 - 10);
+      }
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      if (!pointer.down || pointer.swatted || currentScene === 'map' || currentTool === 'inspect' || state.phase === 'night') return;
+      const pos = getLogicalPos(e), dy = pos.y - pointer.lastY, dist = Math.hypot(pos.x - pointer.lastX, dy);
+      pointer.x = pointer.lastX = pos.x; pointer.y = pointer.lastY = pos.y; pointer.moved += dist;
+      const barn = state.barns[currentScene], geo = getBarnGeo(currentScene), isS = isSheepBarn(currentScene), isC = isChickenBarn(currentScene), isW = isCowBarn(currentScene);
+
+      if (isC && currentTool === 'finish' && barn.nests) { getCoopNestPositions(geo).forEach((np, i) => { if (barn.nests[i] && Math.hypot(pos.x - np.x, pos.y - np.y) < 15) harvestNestEgg(currentScene, i, np); }); return; }
+      if (currentTool === 'broom') {
+        if ((pointer.rub += dist) > 9) {
+          pointer.rub = 0;
+          for (let i = barn.poops.length - 1; i >= 0; i--) {
+            const po = barn.poops[i];
+            if (Math.hypot(pos.x - po.x, pos.y - po.y) < 18) {
+              barn.poops.splice(i, 1); const rew = state.upgrades.goldenBroom ? 14 : 7; state.coins += rew; sfxSweep();
+              for (let k = 0; k < 5; k++) spawnParticle('sparkle', po.x, po.y);
+              spawnPopup(`${L('청소 완료!','Cleaned!')} +${rew}🪙`, (po.x/W)*100, (po.y/H)*100); onBarnTaskUpdated(currentScene);
+            }
+          }
+        }
+        return;
+      }
+      const hit = findAnimalAt(barn, pos.x, pos.y); if (!hit) return;
+      if (currentTool === 'pet') {
+        hit.happyTimer = .8; hit.squishTimer = .16;
+        if ((pointer.rub += dist) > 14) { pointer.rub = 0; completePetting(hit, pos.x, pos.y); }
+      } else if (!isC && currentTool === 'groom' && (hit.needsGroom || hit.cleanliness < 45)) {
+        hit.happyTimer = .6; hit.squishTimer = .16;
+        if ((pointer.rub += dist) > 8) {
+          pointer.rub = 0;
+          if (isS || isW) {
+            const step = isW ? (state.upgrades.bigBrush ? 32 : 18) : 18;
+            hit.cleanliness = Math.min(100, hit.cleanliness + step); hit.messSpots = generateMessSpots(hit.cleanliness); sfxBrush();
+            spawnParticle('crumb', pos.x, pos.y, { color: '#f2cc5a' });
+            if (hit.cleanliness >= 100 && hit.needsGroom) {
+              hit.needsGroom = false; hit.messSpots = []; hit.happyTimer = 1.8; addHappiness(hit, isW && state.upgrades.bigBrush ? 20 : 14); hopAnimal(hit);
+              if (hit.stage === 'baby') { hit.growth = Math.min(100, hit.growth + 10); checkBabyGrowth(hit); }
+              sfxChime(); for (let k = 0; k < 6; k++) spawnParticle('sparkle', hit.x, hit.y - 10);
+              spawnPopup(isW ? L('시원하게 등 긁기 완료! 🪥','Back brushed! 🪥') : L('보들보들 빗질 완료! 🪮','Fluffy & brushed! 🪮'), (hit.x/W)*100, (hit.y/H)*100 - 12); onBarnTaskUpdated(currentScene);
+            }
+          } else {
+            const pw = state.upgrades.rainbowSponge ? 18 : 10;
+            hit.cleanliness = Math.min(100, hit.cleanliness + pw); hit.messSpots = generateMessSpots(hit.cleanliness); hit.bubbles = Math.min(100, hit.bubbles + pw * 1.4); sfxScrub();
+          }
+        }
+      } else if (currentTool === 'finish' && isS && hit.stage === 'adult' && hit.wool >= 100) {
+        hit.happyTimer = .6; hit.squishTimer = .14;
+        if ((pointer.rub += dist) > 9) {
+          pointer.rub = 0; hit.shearProgress = Math.min(100, (hit.shearProgress || 0) + (state.upgrades.goldenShears ? 34 : 18)); sfxSnip();
+          const pCol = hit.variant === 'candy' ? '#9ef2bd' : (hit.variant === 'cotton' ? '#ffc4d6' : '#fff');
+          spawnParticle('woolpuff', pos.x, pos.y, { color: pCol });
+          if (hit.shearProgress >= 100) {
+            hit.shearProgress = 0; hit.wool = 0; hit.happyTimer = 2.0; addHappiness(hit, 14); hopAnimal(hit); sfxChime();
+            const id = getByproductIdForAnimal('sheep', hit.variant), meta = BYPRODUCT_META[id];
+            barn.drops.push({ itemId: id, x: Math.max(geo.minX+12, Math.min(geo.maxX-10, hit.x+(Math.random()-.5)*20)), y: Math.min(geo.maxY-4, hit.y+4), phase: Math.random()*6, val: (state.upgrades.goldenShears && Math.random()<.45)?2:1 });
+            for (let k = 0; k < 8; k++) spawnParticle('woolpuff', hit.x, hit.y - 10, { color: pCol });
+            spawnPopup(`${tx(meta.name)}! ✂️${meta.icon}`, (hit.x/W)*100, (hit.y/H)*100 - 12); onBarnTaskUpdated(currentScene);
+          }
+        }
+      } else if (currentTool === 'finish' && isW && hit.stage === 'adult' && hit.milk >= 100 && dy > 0.25) {
+        hit.happyTimer = .6; hit.squishTimer = .12;
+        if ((pointer.rub += dy) > 5.5) {
+          pointer.rub = 0; hit.milkProgress = Math.min(100, (hit.milkProgress || 0) + (state.upgrades.goldenBucket ? 34 : 20)); sfxMilk();
+          const mCol = hit.variant === 'galaxy' ? '#c2f0ff' : (hit.variant === 'star' ? '#e6ccff' : '#ffffff');
+          for (let k = 0; k < 2; k++) spawnParticle('water', hit.x + (Math.random() - .5) * 6, hit.y - 4, { vx:(Math.random()-.5)*10, vy:42+Math.random()*20, life:.45, color: mCol });
+          if (hit.milkProgress >= 100) {
+            hit.milkProgress = 0; hit.milk = 0; hit.happyTimer = 2.0; addHappiness(hit, 14); hopAnimal(hit); sfxChime();
+            const id = getByproductIdForAnimal('cow', hit.variant), meta = BYPRODUCT_META[id], gain = (state.upgrades.goldenBucket && Math.random() < 0.45) ? 2 : 1;
+            state.inventory[id] = (state.inventory[id] || 0) + gain;
+            for (let k = 0; k < 8; k++) spawnParticle('sparkle', hit.x, hit.y - 10);
+            spawnPopup(`+${gain} ${tx(meta.name)} ${meta.icon}`, (hit.x/W)*100, (hit.y/H)*100 - 14); onBarnTaskUpdated(currentScene);
+          }
+        }
+      }
+    });
+
+    canvas.addEventListener('pointerup', () => {
+      if (!pointer.down) return;
+      if (!pointer.swatted && currentScene !== 'map' && state.phase !== 'night' && performance.now() - pointer.downTime < 240 && pointer.moved < 10) {
+        const hit = findAnimalAt(state.barns[currentScene], pointer.x, pointer.y);
+        if (hit) {
+          if (currentTool === 'pet') { hopAnimal(hit); hit.happyTimer = 1.1; completePetting(hit, hit.x, hit.y - 12); }
+          else if (currentTool === 'finish' && isCowBarn(currentScene) && hit.stage === 'adult' && hit.milk >= 100) spawnPopup(L('⬇️ 아래로 쓸어내려 우유를 짜주세요! 🪣','⬇️ Swipe down to milk! 🪣'), (hit.x/W)*100, (hit.y/H)*100 - 14);
+        }
+      }
+      pointer.down = false; pointer.swatted = false;
+    });
+
+    function completePetting(a, fx, fy) {
+      spawnParticle('heart', fx, fy); sfxPop();
+      if (!a.pettedToday) {
+        a.pettedToday = true; addHappiness(a, 12, true);
+        if (a.stage === 'baby') { a.growth = Math.min(100, a.growth + 4); checkBabyGrowth(a); }
+        spawnPopup(L('오늘 쓰다듬기 완료! ♥ (최대 100%)','Petted today! ♥ (Max 100%)'), (a.x/W)*100, (a.y/H)*100 - 12);
+        updateAnimalCard(); saveGame();
+      } else addHappiness(a, 2, true);
+    }
+
+    function tryFillTrough(k, geo) {
+      const b = state.barns[k], isS = isSheepBarn(k), isC = isChickenBarn(k), isW = isCowBarn(k);
+      if (b.troughFood > 0) { spawnPopup(L('이미 가득 채워져 있어요!','Already full!'), 42, 74); return; }
+      if (!b.animals.some(a => a.fullness < 55)) { spawnPopup(L('모든 동물이 아직 배불러요! 😊','Everyone is full! 😊'), 42, 74); return; }
+      b.troughFood = 140; sfxMunch();
+      for (let i = 0; i < 6; i++) spawnParticle('crumb', geo.troughX+8+Math.random()*(geo.troughW-16), geo.troughY+2, { color:(isS||isC||isW)?(i%2?'#f2cc5a':'#6eb856'):(i%2?'#f27935':'#e8b954') });
+      spawnPopup(L('가득 채우기 완료!','Trough refilled!'), ((geo.troughX+22)/W)*100, (geo.troughY/H)*100 - 6);
+      onBarnTaskUpdated(k);
+    }
+
+    function tryRefreshWater(k, geo) {
+      const b = state.barns[k];
+      if (b.waterClean >= 50) { spawnPopup(L('이미 물통이 깨끗해요! 💧','Water is already clean! 💧'), 72, 74); return; }
+      b.waterClean = 100; b.animals.forEach(a => addHappiness(a, 6)); sfxSplash();
+      for (let i = 0; i < 8; i++) spawnParticle('water', geo.waterX+6+Math.random()*(geo.waterW-12), geo.waterY+2);
+      spawnPopup(L('깨끗한 물로 갈아줬어요! 💧','Fresh water refilled! 💧'), ((geo.waterX+16)/W)*100, (geo.waterY/H)*100 - 8);
+      onBarnTaskUpdated(k);
+    }
+
+    function harvestNestEgg(k, idx, pos) {
+      const b = state.barns[k], egg = b.nests[idx]; if (!egg) return;
+      b.nests[idx] = null;
+      const id = getByproductIdForAnimal('chicken', egg.variant), meta = BYPRODUCT_META[id], bonus = (state.upgrades.goldenBasket && Math.random() < 0.45) ? 2 : 1;
+      state.inventory[id] = (state.inventory[id] || 0) + bonus;
+      sfxChime(); for (let i = 0; i < 6; i++) spawnParticle('sparkle', pos.x, pos.y);
+      spawnPopup(`+${bonus} ${tx(meta.name)} ${meta.icon}`, (pos.x/W)*100, (pos.y/H)*100 - 6);
+      updateHUD(); saveGame();
+    }
+
+    function giveTreat(k, a) {
+      if (state.treats <= 0) { spawnPopup(L('특식 딸기가 부족해요! (상점 구매)','Out of treats! (Buy in Shop)'), 50, 30); return; }
+      state.treats -= 1; addHappiness(a, 28); a.fullness = Math.min(100, a.fullness + 35); a.treatBuff = true; a.happyTimer = 2.0; hopAnimal(a);
+      for (let i = 0; i < 6; i++) spawnParticle('heart', a.x, a.y - 12);
+      if (a.stage === 'baby') { a.growth = Math.min(100, a.growth + 20); checkBabyGrowth(a); }
+      sfxChime(); spawnPopup(L('🍓 특식 냠냠!','🍓 Yummy treat!'), (a.x/W)*100, (a.y/H)*100 - 10); onBarnTaskUpdated(k);
+    }
+
+    const hopAnimal = a => { if (a.jumpY === 0) { a.jumpVy = -82; sfxJump(); } };
+    function checkBabyGrowth(a) {
+      if (a.stage === 'baby' && a.growth >= 100) {
+        a.stage = 'adult'; if (a.species === 'sheep') a.wool = 100; if (a.species === 'cow') a.milk = 100;
+        hopAnimal(a); sfxChime(); for (let i = 0; i < 10; i++) spawnParticle('sparkle', a.x, a.y - 12);
+        spawnPopup(L(`🎉 ${getAnimalName(a)} 어른으로 성장!`,`🎉 ${getAnimalName(a)} grew up!`), (a.x/W)*100, (a.y/H)*100 - 12);
+        if (currentTool === 'inspect' && selectedAnimalId === a.id) updateAnimalCard(); saveGame();
+      }
+    }
+
+    let autoSaveAccum = 0;
+    function update(dt) {
+      if ((autoSaveAccum += dt) >= 8) { autoSaveAccum = 0; saveGame(); }
+      const isNight = state.phase === 'night';
+      tickBarnHelpers(dt);
+
+      getUnlockedBarnKeys().forEach(k => {
+        const b = state.barns[k], geo = getBarnGeo(k), pad = isCowBarn(k) ? 15 : 12;
+        for (const a of b.animals) {
+          if (!isNight && !b.turnCompleted) a.fullness = Math.max(10, a.fullness - dt * 0.12);
+          if (a.squishTimer > 0) a.squishTimer -= dt;
+          if (a.happyTimer > 0) a.happyTimer -= dt;
+          if (a.jumpY < 0 || a.jumpVy < 0) { a.jumpVy += 310 * dt; a.jumpY += a.jumpVy * dt; if (a.jumpY >= 0) { a.jumpY = a.jumpVy = 0; a.squishTimer = 0.12; } }
+          if ((a.blinkTimer -= dt) <= 0) { a.isBlinking = !a.isBlinking; a.blinkTimer = a.isBlinking ? .14 : 2.5 + Math.random()*2; }
+          if (isNight && currentScene === k && (a.yawnTimer -= dt) <= 0) { a.yawnTimer = 4.5 + Math.random()*4; spawnPopup('Zzz 💤', (a.x/W)*100, (a.y/H)*100 - 12); }
+
+          if (!isNight && b.troughFood > 0 && a.fullness < 90) {
+            a.targetX = geo.troughX + geo.troughW + pad; a.targetY = geo.troughY + 8;
+            if (Math.hypot(a.x - a.targetX, a.y - a.targetY) < 9) {
+              a.facingRight = false;
+              if ((a.eatTimer += dt) > 0.55) {
+                a.eatTimer = 0; b.troughFood = Math.max(0, b.troughFood - 20); a.fullness = Math.min(100, a.fullness + 45); addHappiness(a, 4);
+                if (a.stage === 'baby') { a.growth = Math.min(100, a.growth + 6); checkBabyGrowth(a); }
+                if (currentScene === k) { sfxMunch(); spawnParticle('heart', a.x-4, a.y-14); if (currentTool==='inspect' && a.id===selectedAnimalId) updateAnimalCard(); }
+                onBarnTaskUpdated(k);
+              }
+            }
+          } else if (!isNight && (a.walkTimer -= dt) <= 0) {
+            a.walkTimer = 2.5 + Math.random() * 3; const p = pickValidPos(k, geo); a.targetX = p.x; a.targetY = p.y;
+          }
+          if (!isNight) {
+            const dx = a.targetX - a.x, dy = a.targetY - a.y, d = Math.hypot(dx, dy);
+            if (d > 2) { const spd = (a.species === 'cow' ? 18 : 22) * dt; a.x += (dx/d)*Math.min(d, spd); a.y += (dy/d)*Math.min(d, spd); a.facingRight = dx > 0; }
+            resolvePropCollision(k, a, geo);
+          }
+        }
+      });
+
+      if (currentScene !== 'map' && !isSheepBarn(currentScene) && !isChickenBarn(currentScene) && !isCowBarn(currentScene) && !isNight && pointer.down && currentTool === 'finish') {
+        const barn = state.barns[currentScene], geo = getBarnGeo(currentScene), sw = state.upgrades.powerShower ? 18 : 11;
+        for (let i = 0; i < 2; i++) spawnParticle('water', pointer.x+(Math.random()-.5)*sw, pointer.y-4, { vx:(Math.random()-.5)*12, vy:68+Math.random()*28, life:.4 });
+        if (Math.random() < 10 * dt) sfxSplash();
+        const hit = findAnimalAt(barn, pointer.x, pointer.y + 10);
+        if (hit && hit.bubbles > 0) {
+          hit.bubbles = Math.max(0, hit.bubbles - (state.upgrades.powerShower ? 120 : 62) * dt);
+          if (hit.bubbles === 0 && hit.needsGroom) {
+            hit.needsGroom = false; hit.cleanliness = 100; hit.messSpots = []; hit.happyTimer = 2.0; addHappiness(hit, 15); hopAnimal(hit); sfxChime();
+            const id = getByproductIdForAnimal('pig', hit.variant), meta = BYPRODUCT_META[id], val = (state.upgrades.powerShower && Math.random() < 0.45) ? 2 : 1;
+            barn.drops.push({ itemId:id, x:Math.max(geo.minX+12, Math.min(geo.maxX-10, hit.x+(Math.random()-.5)*20)), y:Math.min(geo.maxY-4, hit.y+4), phase:Math.random()*6, val });
+            if (hit.stage === 'baby') { hit.growth = Math.min(100, hit.growth + 10); checkBabyGrowth(hit); }
+            for (let k = 0; k < 8; k++) spawnParticle('sparkle', hit.x, hit.y - 12);
+            spawnPopup(`${L('개운해!','Sparkling!')} ${tx(meta.name)} ${meta.icon}`, (hit.x/W)*100, (hit.y/H)*100 - 12); onBarnTaskUpdated(currentScene);
+          }
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i]; pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+        if (pt.type === 'water' || pt.type === 'crumb') pt.vy += 120 * dt;
+        if ((pt.life -= dt) <= 0) particles.splice(i, 1);
+      }
+    }
+
+    // ==================== 9. UI, I18N & MODALS ====================
+    function applyStaticI18n() {
+      document.documentElement.lang = isEn() ? 'en' : 'ko';
+      const fName = state?.farmName || 'Dodo Farm';
+      document.getElementById('farmSignText').textContent = fName;
+      document.title = `${fName} - Dodo Farm v2.6.1`;
+      document.getElementById('btnBackMap').textContent = L('🗺️ 맵','🗺️ Map');
+      document.getElementById('hudStorageLabel').textContent = L('🎒 창고','🎒 Bag');
+      document.getElementById('storageTitle').textContent = L('🎒 농장 부산물 창고 (12종)','🎒 Farm Storage (12 Items)');
+      document.getElementById('btnDevSkip').textContent = L('⚡ 턴 스킵','⚡ Skip');
+      document.getElementById('btnSleep').textContent = L('🌙 불 끄기','🌙 Sleep');
+      document.getElementById('btnNextDay').textContent = L('☀️ 다음 날','☀️ Next Day');
+      document.getElementById('btnLang').textContent = isEn() ? '🌐 한' : '🌐 EN';
+      document.getElementById('nightBanner').textContent = L('🌙 동물들이 코 자고 있어요 · 상단 [☀️ 다음 날]로 아침을 맞아요','🌙 Animals are sleeping · Tap [☀️ Next Day] above');
+      document.getElementById('hudOtherPendingBtn').textContent = L('🏡 다른 축사 남음!','🏡 Other barns!');
+      document.getElementById('inspectHint').textContent = L('🔍 동물을 톡 눌러 상태를 확인하세요','🔍 Tap an animal to inspect');
+      document.getElementById('cardLoveLabel').textContent = L('♥ 행복','♥ Happy');
+      document.getElementById('cardGrowthLabel').textContent = L('🌱 성장','🌱 Grow');
+      document.getElementById('dockBoardLabel').textContent = L('납품 의뢰','Orders');
+      document.getElementById('dockShopLabel').textContent = L('농장 상점','Shop');
+      document.getElementById('dockRankLabel').textContent = L('랭킹·설정','Rank & Opt');
+      document.getElementById('inspectLabel').textContent = L('정보','Info');
+      document.getElementById('treatLabel').textContent = L('특식','Treat');
+      document.getElementById('broomLabel').textContent = L('빗자루','Clean');
+      document.getElementById('modalCloseBtn').textContent = L('✕ 닫기','✕ Close');
+      document.getElementById('plaqueShop').textContent = L('🏪 상점','🏪 Shop');
+      document.getElementById('plaqueRank').textContent = L('🏆 랭킹','🏆 Rank');
+      if (currentScene !== 'map') document.getElementById('hudTitle').textContent = tx(BARN_CONFIG[currentScene].title);
+      updateHUD(); updateAnimalCard();
+    }
+
+    function toggleStorageDropdown(force) {
+      storageOpen = force !== undefined ? force : !storageOpen;
+      document.getElementById('storageDropdown').classList.toggle('hidden', !storageOpen);
+      if (storageOpen) {
+        document.getElementById('storageDropdownBody').innerHTML = INVENTORY_GROUPS.map(g => `
+          <div><div class="font-bold text-[11px] text-[#593224] mb-1">${tx(g.title)}</div>
+          <div class="grid grid-cols-3 gap-1.5">${g.keys.map(k => {
+            const m = BYPRODUCT_META[k], q = state.inventory[k] || 0;
+            return `<div class="cream-pill rounded-lg p-1.5 flex flex-col items-center justify-center text-center"><span class="text-sm leading-none">${m.icon}</span><span class="text-[9px] font-bold text-[#593224] mt-0.5 truncate w-full">${tx(m.short)}</span><span class="text-[11px] font-extrabold ${q>0?'text-[#2f7a24]':'text-[#8c6b54]'}">${q}</span></div>`;
+          }).join('')}</div></div>`).join('');
+      }
+    }
+
+    function setTool(tool) {
+      currentTool = tool;
+      document.querySelectorAll('.tool-btn').forEach(b => { b.classList.remove('active-tool','active-inspect'); if (b.dataset.tool === tool) b.classList.add(tool === 'inspect' ? 'active-inspect' : 'active-tool'); });
+      if (tool !== 'inspect') selectAnimal(null);
+      updateInspectHint();
+    }
+
+    const updateInspectHint = () => document.getElementById('inspectHint').classList.toggle('hidden', !(currentScene !== 'map' && currentTool === 'inspect' && !selectedAnimalId));
+    const selectAnimal = id => { selectedAnimalId = id; updateAnimalCard(); updateInspectHint(); };
+
+    function updateAnimalCard() {
+      const card = document.getElementById('animalCard');
+      if (!selectedAnimalId || currentScene === 'map' || currentTool !== 'inspect') { card.classList.add('hidden'); return; }
+      const a = state.barns[currentScene].animals.find(x => x.id === selectedAnimalId);
+      if (!a) { card.classList.add('hidden'); return; }
+      card.classList.remove('hidden');
+      const isS = a.species === 'sheep', isC = a.species === 'chicken', isW = a.species === 'cow';
+      const vLab = { pink:['분홍','Pink'], spotted:['점박이','Spotted'], golden:['👑황금','👑Gold'], white:['하얀','White'], cotton:['🌸솜사탕','🌸Cotton'], candy:['🍬사탕','🍬Candy'], cloud:['☁️구름','☁️Cloud'], phoenix:['🔥불사조','🔥Phoenix'], classic:['얼룩','Classic'], star:['🌌별빛','🌌Star'], galaxy:['🌠은하','🌠Galaxy'] };
+      const stageLab = isC ? (a.stage==='baby'?L('병아리','Chick'):L('어른닭','Hen')) : (isW ? (a.stage==='baby'?L('송아지','Calf'):L('어른소','Cow')) : (a.stage==='baby'?L('아기','Baby'):L('어른','Adult')));
+      document.getElementById('cardName').textContent = getAnimalName(a);
+      document.getElementById('cardBadge').textContent = `${tx(vLab[a.variant])||''} ${stageLab}`;
+      document.getElementById('cardHungerLabel').textContent = (isS||isC||isW)?L('🌾 포만','🌾 Full'):L('🥕 포만','🥕 Full');
+      document.getElementById('cardCleanLabel').textContent = isC?L('💧 물통','💧 Water'):(isW?L('🪥 등긁기','🪥 Brush'):(isS?L('🪮 털정돈','🪮 Brush'):L('🫧 청결','🫧 Clean')));
+      document.getElementById('cardHungerBar').style.width = `${Math.round(a.fullness)}%`;
+      document.getElementById('cardCleanBar').style.width = `${Math.round(isC ? state.barns[currentScene].waterClean : a.cleanliness)}%`;
+      document.getElementById('cardLoveBar').style.width = `${Math.round(a.happiness)}%`;
+      const flyNote = isW && a.flies > 0 ? L(` · 🪰 날파리 ${a.flies}마리`,` · 🪰 ${a.flies} flies`) : '';
+      document.getElementById('cardTurnPetStatus').textContent = (a.pettedToday ? L('오늘 쓰다듬기: 완료 (♥100%)','Petted today: Yes (♥100%)') : L('오늘 쓰다듬기: 미완료 (♥90%)','Petted today: No (♥90%)')) + flyNote;
+      const isB = a.stage === 'baby';
+      document.getElementById('cardGrowthRow').classList.toggle('hidden', !isB);
+      document.getElementById('cardAdoptBtn').classList.toggle('hidden', isB);
+      document.getElementById('cardWoolRow').classList.toggle('hidden', isB || !(isS || isW));
+      if (isB) document.getElementById('cardGrowthBar').style.width = `${Math.round(a.growth)}%`;
+      else {
+        if (isS) { document.getElementById('cardProdLabel').textContent = L('🧶 양털','🧶 Wool'); document.getElementById('cardWoolBar').style.width = `${Math.round(a.wool || 0)}%`; }
+        else if (isW) { document.getElementById('cardProdLabel').textContent = L('🥛 우유','🥛 Milk'); document.getElementById('cardWoolBar').style.width = `${Math.round(a.milk || 0)}%`; }
+        document.getElementById('cardAdoptBtn').textContent = L(`🏡 이웃 농장 분양 (+${getAdoptPrice(a)}🪙)`,`🏡 Rehome (+${getAdoptPrice(a)}🪙)`);
+      }
+    }
+
+    function updateHUD() {
+      document.getElementById('hudCoins').textContent = state.coins;
+      document.getElementById('hudStorageCount').textContent = Object.values(state.inventory).reduce((s, v) => s + (v || 0), 0);
+      if (storageOpen) toggleStorageDropdown(true);
+      document.getElementById('treatBadge').textContent = state.treats;
+
+      const isS = isSheepBarn(currentScene), isC = isChickenBarn(currentScene), isW = isCowBarn(currentScene);
+      document.getElementById('petLabel').textContent = isW ? L('만지기·파리','Pet·Fly') : L('만지기','Pet');
+      document.getElementById('feedEmoji').textContent = (isS||isC||isW)?'🌾':'🥕';
+      document.getElementById('feedLabel').textContent = isC?L('모이','Grain'):(isW?L('여물·물','Feed'):(isS?L('건초','Hay'):L('여물','Feed')));
+      document.getElementById('groomEmoji').textContent = isC?'💧':(isW?(state.upgrades.bigBrush?'✨':'🪥'):(isS?'🪮':(state.upgrades.rainbowSponge?'🌈':'🧽')));
+      document.getElementById('groomLabel').textContent = isC?L('물갈기','Water'):(isW?L('큰 솔','Brush'):(isS?L('빗질','Brush'):L('거품','Scrub')));
+      document.getElementById('finishEmoji').textContent = isC?(state.upgrades.goldenBasket?'✨':'🧺'):(isW?(state.upgrades.goldenBucket?'✨':'🪣'):(isS?(state.upgrades.goldenShears?'✨':'✂️'):'🚿'));
+      document.getElementById('finishLabel').textContent = isC?L('바구니','Eggs'):(isW?L('우유짜기','Milk'):(isS?L('털깎기','Shear'):L('샤워','Rinse')));
+      document.getElementById('broomEmoji').textContent = state.upgrades.goldenBroom?'✨':'🧹';
+
+      document.getElementById('hudRank').textContent = `#${getLeaderboard().findIndex(r => r.isMe) + 1}`;
+      document.getElementById('hudDay').textContent = `Day ${state.day}`;
+      document.getElementById('hudPhase').textContent = { day:L('☀️ 낮','☀️ Day'), sunset:L('🌇 노을','🌇 Eve'), night:L('🌙 밤','🌙 Night') }[state.phase];
+      document.getElementById('btnDevSkip').classList.toggle('hidden', !(ENABLE_DEV_CODE && state.devMode));
+      document.getElementById('btnSleep').classList.toggle('hidden', !(state.phase === 'sunset' && areAllBarnsComplete()));
+      document.getElementById('btnNextDay').classList.toggle('hidden', state.phase !== 'night');
+      document.getElementById('nightBanner').classList.toggle('hidden', state.phase !== 'night' || currentScene === 'map');
+
+      const careBadge = document.getElementById('hudCareBadge'), helperBadge = document.getElementById('hudHelperBadge'), otherBtn = document.getElementById('hudOtherPendingBtn');
+      if (currentScene !== 'map') {
+        const b = state.barns[currentScene];
+        helperBadge.classList.toggle('hidden', !b.helper);
+        if (b.helper && HELPER_META[b.helper]) helperBadge.textContent = HELPER_META[b.helper].icon;
+        if (state.phase !== 'night') {
+          careBadge.classList.remove('hidden');
+          const n = getBarnTaskBreakdown(currentScene).total;
+          careBadge.textContent = isBarnComplete(currentScene) ? L('완료 ✅','Done ✅') : L(`할 일 ${n}개`,`${n} Left`);
+          otherBtn.classList.toggle('hidden', !getUnlockedBarnKeys().some(k => k !== currentScene && !isBarnComplete(k)));
+        } else { careBadge.classList.add('hidden'); otherBtn.classList.add('hidden'); }
+      } else { careBadge.classList.add('hidden'); helperBadge.classList.add('hidden'); otherBtn.classList.add('hidden'); }
+
+      const pTasks = getWingUnlockedBarns('pig').reduce((s, k) => s + (isBarnComplete(k) ? 0 : getBarnTaskBreakdown(k).total), 0);
+      document.getElementById('plaquePigWing').innerHTML = `${L('🐷 돼지동','🐷 Pigs')} <span class="text-[10px] text-[#c24136] font-bold">${state.phase === 'night' ? L('🌙 수면중','🌙 Zzz') : (pTasks === 0 ? '✅' : L(`할 일 ${pTasks}`,`${pTasks}`))}</span>`;
+
+      [['plaqueSheep','sheep','sheep1Unlocked',['🐑 양동','🐑 Sheep'],'#2f7a68'],
+       ['plaqueChicken','chicken','chicken1Unlocked',['🐔 닭동','🐔 Chickens'],'#b86b24'],
+       ['plaqueCow','cow','cow1Unlocked',['🐄 젖소동','🐄 Cows'],'#3d5478']].forEach(([id, wing, uk, label, col]) => {
+        const el = document.getElementById(id), lbl = tx(label);
+        if (state.upgrades[uk]) {
+          el.classList.remove('locked');
+          const n = getWingUnlockedBarns(wing).reduce((s, k) => s + (isBarnComplete(k) ? 0 : getBarnTaskBreakdown(k).total), 0);
+          el.innerHTML = `${lbl} <span class="text-[10px] font-bold" style="color:${col}">${state.phase==='night'?L('🌙 수면중','🌙 Zzz'):(n===0?'✅':L(`할 일 ${n}`,`${n}`))}</span>`;
+        } else { el.classList.add('locked'); el.textContent = `🔒 ${lbl.slice(2).trim()}`; }
+      });
+      document.getElementById('plaqueBoard').innerHTML = `${L('📋 의뢰','📋 Orders')} <span class="inline-block rounded-full bg-[#ff5c77] text-white text-[9px] px-1 ml-0.5">${state.requests.length}</span>`;
+      document.getElementById('dockOrderBadge').textContent = state.requests.length;
+    }
+
+    function enterScene(scene) {
+      if (storageOpen) toggleStorageDropdown(false);
+      currentScene = scene; selectAnimal(null); particles.length = 0;
+      const isMap = scene === 'map';
+      document.getElementById('btnBackMap').classList.toggle('hidden', isMap);
+      const hudTitle = document.getElementById('hudTitle');
+      hudTitle.classList.toggle('hidden', isMap);
+      hudTitle.textContent = isMap ? '' : tx(BARN_CONFIG[scene].title);
+      document.getElementById('mapOverlay').classList.toggle('hidden', !isMap);
+      document.getElementById('mapDock').classList.toggle('hidden', !isMap);
+      document.getElementById('barnDock').classList.toggle('hidden', isMap);
+      document.getElementById('barnDock').classList.toggle('grid', !isMap);
+      updateHUD(); updateInspectHint(); if (isMap) positionMapPlaques();
+    }
+
+    function openModal(title, html, hideClose = false) {
+      if (storageOpen) toggleStorageDropdown(false);
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = html;
+      document.getElementById('modalCloseBtn').classList.toggle('hidden', hideClose);
+      const ov = document.getElementById('modalOverlay'); ov.classList.remove('hidden'); ov.classList.add('flex');
+    }
+    const closeModal = () => { const ov = document.getElementById('modalOverlay'); ov.classList.add('hidden'); ov.classList.remove('flex'); };
+
+    function openWingModal(wingKey) {
+      const w = WING_CONFIG[wingKey];
+      if (w.unlockKey && !state.upgrades[w.unlockKey]) {
+        openModal(tx(w.title), `<div class="cream-pill rounded-xl p-3 text-center space-y-2"><div class="text-2xl">${w.icon}</div><div class="font-bold text-sm text-[#4a2416]">${tx(w.lockName)} (${L('미해금','Locked')})</div><p class="text-[11px] text-[#6e4a35]">${L(`상점에서 <b>${w.lockPrice}🪙</b>로 해금하면`,`Unlock for <b>${w.lockPrice}🪙</b> in Shop:`)} ${tx(w.lockDesc)}</p><button onclick="openShopModal('tools')" class="wood-btn wood-btn-green rounded-lg px-4 py-1.5 text-xs font-bold">${L('🏪 상점에서 해금하기','🏪 Go to Shop')}</button></div>`);
+        return;
+      }
+      const unlocked = getWingUnlockedBarns(wingKey);
+      let html = unlocked.map(k => {
+        const b = state.barns[k], cfg = BARN_CONFIG[k], done = isBarnComplete(k), tasks = getBarnTaskBreakdown(k);
+        const st = state.phase === 'night' ? L('🌙 코 자는 중','🌙 Sleeping') : (done ? `<span class="text-[#2f7a24]">${L('완료 ✅','Done ✅')}</span>` : `<span class="text-[#c24136]">${L(`할 일 ${tasks.total}개`,`${tasks.total} tasks`)}</span>`);
+        const hTag = b.helper && HELPER_META[b.helper] ? `<span class="inline-block ml-1 rounded bg-[#e8f7e4] border border-[#54943f] px-1 text-[10px] text-[#213819]">${tx(HELPER_META[b.helper].short)}</span>` : '';
+        const extra = isChickenBarn(k) ? ` · 🥚${b.nests.filter(Boolean).length}/3` : '';
+        return `<div class="cream-pill rounded-xl p-2.5 flex items-center justify-between gap-2"><div><div class="font-bold text-sm">${cfg.icon} ${tx(cfg.listName)} ${hTag}</div><div class="text-[11px] text-[#6e4a35] mt-0.5">${tx(w.unit)} ${b.animals.length}/5${extra} · ${st}</div></div><button onclick="enterFromModal('${k}')" class="wood-btn wood-btn-green rounded-lg px-3 py-1.5 text-xs font-bold shrink-0">${L('입장','Enter')}</button></div>`;
+      }).join('');
+      if (w.lockedBarn && !state.upgrades[w.lockedBarn.key + 'Unlocked']) {
+        html += `<div class="cream-pill rounded-xl p-2.5 flex items-center justify-between gap-2 opacity-90"><div><div class="font-bold text-xs text-[#7a5f50]">🔒 ${tx(w.lockedBarn.name)}</div><div class="text-[10px] text-[#7a5f50]">${L(`상점에서 ${w.lockedBarn.price.toLocaleString()}🪙로 증축할 수 있어요!`,`Expand in Shop for ${w.lockedBarn.price.toLocaleString()}🪙!`)}</div></div><button onclick="openShopModal('tools')" class="wood-btn rounded-lg px-2.5 py-1 text-[11px] font-bold shrink-0">${L('상점','Shop')}</button></div>`;
+      }
+      openModal(tx(w.title), html);
+    }
+
+    function openAllBarnsQuickModal() {
+      const html = getUnlockedBarnKeys().map(k => {
+        const cfg = BARN_CONFIG[k], done = isBarnComplete(k), tasks = getBarnTaskBreakdown(k);
+        return `<div class="cream-pill rounded-xl p-2.5 flex items-center justify-between gap-2"><div><div class="font-bold text-xs">${tx(cfg.title)}</div><div class="text-[11px] text-[#6e4a35]">${done?`<span class="text-[#2f7a24]">${L('완료 ✅','Done ✅')}</span>`:`<span class="text-[#c24136]">${L(`할 일 ${tasks.total}개`,`${tasks.total} tasks`)}</span>`}</div></div><button onclick="enterFromModal('${k}')" class="wood-btn wood-btn-green rounded-lg px-3 py-1 text-xs font-bold">${L('이동','Go')}</button></div>`;
+      }).join('');
+      openModal(L('🏡 전체 축사 돌봄 현황','🏡 All Barns Status'), html);
+    }
+
+    window.enterFromModal = k => { closeModal(); enterScene(k); };
+
+    function openDaySummaryModal(s) {
+      let html = `<div class="cream-pill rounded-xl p-2.5 text-center font-bold text-sm text-[#7a442a]">${L(`Day ${s.completedDay} 하루 정산 리포트 🌅`,`Day ${s.completedDay} Daily Report 🌅`)}</div>`;
+      if (s.growthLogs.length) html += `<div class="cream-pill rounded-xl p-2.5 space-y-1"><div class="font-bold text-xs text-[#4a2416]">${L('🌱 아기 동물 성장','🌱 Baby Growth')}</div>${s.growthLogs.map(g => g.halted ? `<div class="text-[11px] text-[#c24136]">• ${g.name}: ${L('배고프거나 더러워 성장이 멈췄어요 😢','Growth paused (hungry/dirty) 😢')}</div>` : `<div class="text-[11px] ${g.bonus?'text-[#2f7a24] font-bold':'text-[#593224]'}">• ${g.name}: +${g.gain}% ${g.bonus?L('✨컨디션 최고 보너스!','✨Top condition bonus!'):L('쑥쑥 자랐어요!','Growing well!')}</div>`).join('')}</div>`;
+      if (s.grownAdults.length) html += `<div class="festival-card rounded-xl p-2.5 text-xs font-bold text-[#8a5200]">🎉 ${L('어른으로 성장:','Grew into Adults:')} ${s.grownAdults.join(', ')}</div>`;
+      if (s.newborns.length) html += `<div class="festival-card rounded-xl p-2.5 text-xs font-bold text-[#c24136]">👶 ${L('새 아기 탄생!','New Babies!')} ${s.newborns.map(n => `${n.species==='sheep'?'🐑':(n.species==='cow'?'🐄':'🐷')} ${n.name}`).join(', ')}</div>`;
+      if (s.hatchedChicks.length) html += `<div class="festival-card rounded-xl p-2.5 text-xs font-bold text-[#b86b24]">🐣 ${L('둥지 달걀 부화!','Eggs Hatched!')} ${s.hatchedChicks.map(c => c.name).join(', ')}</div>`;
+      if (s.festivalTriggered) html += `<div class="festival-card rounded-xl p-2.5 text-xs font-bold text-[#b87300]">⭐ ${L('마을 축제 특별 납품 의뢰(보상 2배!)가 도착했어요!','Town Festival 2x Order has arrived!')}</div>`;
+      html += `<button id="btnStartNewDay" type="button" class="wood-btn wood-btn-green w-full rounded-xl py-2.5 font-title text-base mt-1">☀️ ${L(`Day ${state.day} 아침 시작하기!`,`Start Day ${state.day}!`)}</button>`;
+      openModal(`🌙 Day ${s.completedDay} ${L('하루 정산','Summary')}`, html, true);
+      document.getElementById('btnStartNewDay').addEventListener('click', () => { closeModal(); sfxChime(); updateHUD(); spawnPopup(`☀️ Day ${state.day} ${L('상쾌한 아침이에요!','Good morning!')}`, 50, 22); });
+    }
+
+    function openBoardModal() {
+      const html = state.requests.map((r, i) => {
+        const m = BYPRODUCT_META[r.itemId] || BYPRODUCT_META.mud_normal, f = formatSupplyRequest(r), owned = state.inventory[r.itemId] || 0, ok = owned >= r.req;
+        return `<div class="${r.isFestival?'festival-card':'cream-pill'} rounded-xl p-2.5 flex flex-col gap-1"><div class="flex items-center justify-between"><span class="font-bold text-xs">${f.icon} ${f.client} ${r.isFestival?`<span class="text-[#c24136]">(${L('2배!','2x!')})</span>`:''}</span><span class="text-[11px] font-bold text-[#9c6311]">+${r.rewardCoins}🪙 / +${r.rewardFame}⭐</span></div><p class="text-[11px] text-[#593224]">"${f.text}"</p><div class="flex items-center justify-between mt-1 gap-1.5"><span class="text-[11px] font-bold ${ok?'text-[#2f7a24]':'text-[#8a4f9e]'}">${L('보유:','Have:')} ${m.icon} ${owned}/${r.req}</span><div class="flex items-center gap-1 shrink-0"><button onclick="passRequest(${i})" class="wood-btn rounded-lg px-2 py-1 text-[10px] font-bold">${L('🔄 패스','🔄 Skip')}</button><button onclick="completeRequest(${i})" ${ok?'':'disabled'} class="wood-btn ${ok?'wood-btn-green':'opacity-45 cursor-not-allowed'} rounded-lg px-2.5 py-1 text-[11px] font-bold">${L('납품하기','Deliver')}</button></div></div></div>`;
+      }).join('');
+      openModal(L('📋 마을 납품 의뢰 (부산물 시장)','📋 Supply Orders (Market)'), html);
+    }
+
+    window.passRequest = i => { state.requests[i] = generateSupplyRequest(); sfxPop(); saveGame(); openBoardModal(); };
+    window.completeRequest = i => {
+      const r = state.requests[i]; if (!r || (state.inventory[r.itemId] || 0) < r.req) return;
+      state.inventory[r.itemId] -= r.req; state.coins += r.rewardCoins; state.fame += r.rewardFame;
+      state.requests[i] = generateSupplyRequest(); sfxChime(); updateHUD(); saveGame(); openBoardModal();
+    };
+
+    window.openShopModal = function (tab) {
+      if (tab) shopTab = tab;
+      const unlocked = getUnlockedBarnKeys(); if (!unlocked.includes(shopTargetBarn)) shopTargetBarn = 'barn1';
+      const tabs = `<div class="grid grid-cols-3 gap-1.5 mb-2">${[['tools',L('🛠️ 도구·증축','🛠️ Tools')],['livestock',L('🐷 가축 시장','🐷 Animals')],['helpers',L('👷 도우미','👷 Helpers')]].map(([t,l])=>`<button onclick="openShopModal('${t}')" class="wood-btn ${shopTab===t?'active-tool':''} rounded-lg py-1.5 text-[11px] font-bold">${l}</button>`).join('')}</div>`;
+      let body = '';
+      if (shopTab === 'tools') {
+        const items = [
+          { id:'treat',    icon:'🍓', name:['특식 딸기 (3개)','Berry Treats (x3)'],        desc:['행복·성장 UP + 희귀 아기/부화 확률 상승','Boosts mood, growth & rare odds'], price:60, owned:false },
+          { id:'sheep1',   icon:'🐑', name:['양 1축사 (포근 초원)','Sheep Barn 1 (Meadow)'],desc:['새 축사 해금 + 하얀 어른양 1 · 아기양 1 지급!','Unlock + 1 White Adult & 1 Lamb'], price:400, owned:state.upgrades.sheep1Unlocked },
+          { id:'chicken1', icon:'🐔', name:['닭 1축사 (햇살 닭장)','Coop 1 (Sunny)'],       desc:['새 축사 해금 + 흰 어른닭 1 · 흰 병아리 1 지급!','Unlock + 1 White Hen & 1 Chick'], price:750, owned:state.upgrades.chicken1Unlocked },
+          { id:'cow1',     icon:'🐄', name:['젖소 1축사 (별빛 목장)','Cow Barn 1 (Star)'],  desc:['새 축사 해금 + 얼룩 어른소 1 · 송아지 1 지급!','Unlock + 1 Classic Cow & 1 Calf'], price:1200, owned:state.upgrades.cow1Unlocked },
+          { id:'barn2',    icon:'♨️', name:['돼지 2축사 (온천 스파)','Pig Barn 2 (Spa)'],   desc:['테마 증축 + 분홍 어른·아기 각 1 + 희귀 출산 소폭 UP','Hot Spring theme + 2 Pink Pigs + rare odds+'], price:2200, owned:state.upgrades.barn2Unlocked },
+          { id:'sheep2',   icon:'🍬', name:['양 2축사 (달콤 설탕숲)','Sheep Barn 2 (Sugar)'],desc:['테마 증축 + 하얀 어른·아기 각 1 + 희귀 출산 소폭 UP','Sugar Forest theme + 2 White Sheep + rare odds+'], price:3000, owned:state.upgrades.sheep2Unlocked },
+          { id:'chicken2', icon:'☁️', name:['닭 2축사 (하늘 구름 정원)','Coop 2 (Cloud)'],  desc:['테마 증축 + 흰 어른·병아리 각 1 + 희귀 변이 소폭 UP','Cloud Garden theme + 2 White Hens + rare odds+'], price:3800, owned:state.upgrades.chicken2Unlocked },
+          { id:'cow2',     icon:'🌌', name:['젖소 2축사 (은하수 천문대)','Cow Barn 2 (Galaxy)'],desc:['테마 증축 + 얼룩 어른·송아지 각 1 + 희귀 출산 소폭 UP','Observatory theme + 2 Classic Cows + rare odds+'], price:4800, owned:state.upgrades.cow2Unlocked },
+          { id:'rainbowSponge', icon:'🌈', name:['무지개 스펀지','Rainbow Sponge'], desc:['거품 속도 2배 + 파스텔 무지개 거품','2x scrub speed + pastel bubbles'], price:220, owned:state.upgrades.rainbowSponge },
+          { id:'goldenBroom',   icon:'✨', name:['황금 빗자루','Golden Broom'],     desc:['바닥 청소 코인 보상 2배','2x coins from cleaning'], price:260, owned:state.upgrades.goldenBroom },
+          { id:'powerShower',   icon:'🚿', name:['파워 샤워기','Power Shower'],     desc:['넓은 물줄기 + 진흙 보너스 확률','Wider spray + bonus mud chance'], price:380, owned:state.upgrades.powerShower },
+          { id:'goldenShears',  icon:'✂️', name:['황금 가위','Golden Shears'],      desc:['양털 깎기 속도 2배 + 양털 보너스 확률','2x shear speed + bonus wool chance'], price:420, owned:state.upgrades.goldenShears },
+          { id:'goldenBasket',  icon:'🧺', name:['황금 바구니','Golden Basket'],    desc:['달걀 수확 시 +1 보너스 달걀 확률!','Chance for +1 bonus egg'], price:450, owned:state.upgrades.goldenBasket },
+          { id:'bigBrush',      icon:'🪥', name:['명품 큰 솔','Deluxe Brush'],      desc:['젖소 등 긁기 속도 2배 + 행복도 추가 상승','2x cow brush speed + extra mood'], price:550, owned:state.upgrades.bigBrush },
+          { id:'goldenBucket',  icon:'🪣', name:['황금 양동이','Golden Bucket'],    desc:['우유 짜기 속도 2배 + 보너스 우유(+1) 확률!','2x milking speed + bonus milk chance'], price:650, owned:state.upgrades.goldenBucket }
+        ];
+        body = items.map(it => { const ok = !it.owned && state.coins >= it.price; return `<div class="cream-pill rounded-xl p-2.5 flex items-center justify-between gap-2"><div><div class="font-bold text-xs">${it.icon} ${tx(it.name)}</div><div class="text-[10px] text-[#6e4a35]">${tx(it.desc)}</div></div><button onclick="buyShopItem('${it.id}',${it.price})" ${ok?'':'disabled'} class="wood-btn ${it.owned?'opacity-55':(ok?'wood-btn-green':'opacity-45')} shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-bold">${it.owned?L('보유중','Owned'):`${it.price.toLocaleString()}🪙`}</button></div>`; }).join('');
+      } else if (shopTab === 'livestock') {
+        const b = state.barns[shopTargetBarn], full = b.animals.length >= 5, cat = LIVESTOCK_CATALOGS[BARN_CONFIG[shopTargetBarn].species];
+        body = `<div class="flex flex-wrap items-center gap-1 mb-2"><span class="text-[11px] font-bold text-[#593224]">${L('입식 축사:','Target:')}</span>${unlocked.map(k=>`<button onclick="setShopBarn('${k}')" class="wood-btn ${shopTargetBarn===k?'wood-btn-green':''} rounded-lg px-2 py-1 text-[10px] font-bold">${tx(BARN_CONFIG[k].shopTag)} (${state.barns[k].animals.length}/5)</button>`).join('')}</div>`
+          + cat.map((it, i) => { const ok = !full && state.coins >= it.price; return `<div class="cream-pill rounded-xl p-2.5 flex items-center justify-between gap-2"><div><div class="font-bold text-xs">${it.icon} ${tx(it.name)}</div><div class="text-[10px] text-[#6e4a35]">${tx(it.desc)}</div></div><button onclick="buyLivestock(${i})" ${ok?'':'disabled'} class="wood-btn ${ok?'wood-btn-green':'opacity-45'} shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-bold">${full?L('만원','Full'):`${it.price.toLocaleString()}🪙`}</button></div>`; }).join('');
+      } else {
+        const b = state.barns[shopTargetBarn], cur = b.helper && HELPER_META[b.helper] ? `${HELPER_META[b.helper].icon} ${tx(HELPER_META[b.helper].name)}` : L('없음','None');
+        body = `<div class="flex flex-wrap items-center gap-1 mb-1.5"><span class="text-[11px] font-bold text-[#593224]">${L('배정 축사:','Barn:')}</span>${unlocked.map(k=>`<button onclick="setShopBarn('${k}')" class="wood-btn ${shopTargetBarn===k?'wood-btn-green':''} rounded-lg px-2 py-1 text-[10px] font-bold">${tx(BARN_CONFIG[k].shopTag)}</button>`).join('')}</div><div class="cream-pill rounded-lg px-2.5 py-1.5 mb-2 text-[11px] text-[#593224] font-bold">${L('현재 배정 (축사당 최대 1명):','Assigned (Max 1/barn):')} <span class="text-[#2f7a24]">${cur}</span></div>`
+          + Object.values(HELPER_META).map(h => { const has = b.helper === h.id, ok = !has && state.coins >= h.price; return `<div class="cream-pill rounded-xl p-2.5 flex items-center justify-between gap-2"><div><div class="font-bold text-xs">${h.icon} ${tx(h.name)}</div><div class="text-[10px] text-[#6e4a35]">${tx(h.desc)}</div></div><button onclick="hireHelper('${h.id}')" ${ok?'':'disabled'} class="wood-btn ${has?'opacity-60':(ok?'wood-btn-green':'opacity-45')} shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-bold">${has?L('배정됨','Active'):(b.helper?`${L('교체','Swap')} ${h.price}🪙`:`${h.price}🪙`)}</button></div>`; }).join('');
+      }
+      openModal(`🏪 ${L('농장 상점','Farm Shop')} (${state.coins.toLocaleString()}🪙)`, tabs + body);
+    };
+
+    window.setShopBarn = k => { shopTargetBarn = k; openShopModal(); };
+    window.buyShopItem = (id, price) => {
+      if (state.coins < price) return;
+      state.coins -= price;
+      if (id === 'treat') state.treats += 3;
+      else if (id === 'barn2') { state.upgrades.barn2Unlocked = true; state.barns.barn2.animals.push(createAnimal('pig','adult','pink',true), createAnimal('pig','baby','pink',false)); }
+      else if (id === 'sheep1') { state.upgrades.sheep1Unlocked = true; state.barns.sheep1.animals.push(createAnimal('sheep','adult','white',true), createAnimal('sheep','baby','white',false)); }
+      else if (id === 'sheep2') { state.upgrades.sheep2Unlocked = true; state.barns.sheep2.animals.push(createAnimal('sheep','adult','white',true), createAnimal('sheep','baby','white',false)); }
+      else if (id === 'chicken1') { state.upgrades.chicken1Unlocked = true; state.barns.chicken1.waterClean = 20; state.barns.chicken1.animals.push(createAnimal('chicken','adult','white',false), createAnimal('chicken','baby','white',false)); }
+      else if (id === 'chicken2') { state.upgrades.chicken2Unlocked = true; state.barns.chicken2.waterClean = 20; state.barns.chicken2.animals.push(createAnimal('chicken','adult','white',false), createAnimal('chicken','baby','white',false)); }
+      else if (id === 'cow1') { state.upgrades.cow1Unlocked = true; state.barns.cow1.waterClean = 20; state.barns.cow1.animals.push(createAnimal('cow','adult','classic',true), createAnimal('cow','baby','classic',false)); }
+      else if (id === 'cow2') { state.upgrades.cow2Unlocked = true; state.barns.cow2.waterClean = 20; state.barns.cow2.animals.push(createAnimal('cow','adult','classic',true), createAnimal('cow','baby','classic',false)); }
+      else state.upgrades[id] = true;
+      sfxChime(); updateHUD(); saveGame(); openShopModal();
+    };
+    window.buyLivestock = i => {
+      const it = LIVESTOCK_CATALOGS[BARN_CONFIG[shopTargetBarn].species][i], b = state.barns[shopTargetBarn];
+      if (!it || !b || b.animals.length >= 5 || state.coins < it.price) return;
+      state.coins -= it.price; const a = createAnimal(it.species, it.stage, it.variant, false); b.animals.push(a);
+      sfxChime(); updateHUD(); saveGame(); openShopModal(); spawnPopup(L(`🎉 '${getAnimalName(a)}' 입식 완료!`,`🎉 Welcomed '${getAnimalName(a)}'!`), 50, 26);
+    };
+    window.hireHelper = id => {
+      const h = HELPER_META[id], b = state.barns[shopTargetBarn];
+      if (!h || !b || b.helper === id || state.coins < h.price) return;
+      state.coins -= h.price; b.helper = id; b.helperTimer = 0;
+      sfxChime(); updateHUD(); saveGame(); openShopModal(); spawnPopup(`${h.icon} ${tx(h.name)} ${L('배정 완료!','assigned!')}`, 50, 26);
+    };
+
+    function openRankModal() {
+      const lb = getLeaderboard(), my = lb.findIndex(r => r.isMe), next = my > 0 ? lb[my - 1] : null;
+      const gap = next ? (next.score - lb[my].score).toLocaleString() : '0';
+      const tip = next ? L(`다음 순위(${next.name})까지 <b>${gap}점</b> 남았어요!`,`<b>${gap} pts</b> to pass ${next.name}!`) : L('🎉 축하해요! 우리 농장이 마을 1등이에요!','🎉 You are #1 in the village!');
+      const rows = lb.map((r, i) => `<div class="${r.isMe?'bg-[#ffe8b3] border-[#c24136]':'bg-[#fff6e2] border-[#ba8149]'} border-2 rounded-xl px-2.5 py-1.5 flex items-center justify-between"><div class="flex items-center gap-2"><span class="font-title w-7 text-center text-sm ${i<3?'text-[#c24136]':''}">${isEn()?`#${i+1}`:`${i+1}위`}</span><div><div class="font-bold text-xs">${r.name}</div><div class="text-[10px] text-[#7a523e]">${r.title}</div></div></div><span class="font-bold text-xs text-[#9c6311]">${r.score.toLocaleString()}${L('점','pt')}</span></div>`).join('');
+      const farmNameRow = `<div class="cream-pill rounded-xl p-2.5 mt-2.5 flex items-center justify-between gap-2"><div class="min-w-0"><div class="font-bold text-xs text-[#4a2416]">${L('🏡 농장 이름','🏡 Farm Name')}</div><div class="text-[11px] text-[#7a523e] truncate">${state.farmName || 'Dodo Farm'}</div></div><button onclick="openFarmRenameModal()" class="wood-btn rounded-lg px-3 py-1 text-[11px] font-bold shrink-0">${L('✏️ 변경','✏️ Edit')}</button></div>`;
+      const soundRow = `<div class="cream-pill rounded-xl p-2.5 mt-2 flex items-center justify-between"><span class="font-bold text-xs text-[#4a2416]">${soundOn ? L('🔊 효과음: 켜짐','🔊 Sound: ON') : L('🔇 효과음: 꺼짐','🔇 Sound: OFF')}</span><button onclick="toggleSoundInModal()" class="wood-btn ${soundOn?'wood-btn-green':''} rounded-lg px-3 py-1 text-[11px] font-bold">${soundOn ? L('끄기','Turn Off') : L('켜기','Turn On')}</button></div>`;
+      const dev = ENABLE_DEV_CODE ? `<div class="cream-pill rounded-xl p-2.5 mt-2 space-y-1.5"><div class="font-bold text-xs text-[#693cb5]">${L('🔑 테스트 코드 (개발용)','🔑 Dev Test Code')}</div><div class="flex gap-1.5"><input id="devCodeInput" type="text" placeholder="${L('비밀 코드 입력','Enter code')}" class="flex-1 rounded-lg border-2 border-[#ba8149] bg-white px-2 py-1 text-[11px] outline-none" /><button onclick="applyDevCode()" class="wood-btn wood-btn-dev rounded-lg px-3 py-1 text-[11px] font-bold shrink-0">${L('적용','Apply')}</button></div></div>` : '';
+      openModal(L('🏆 마을 랭킹 & 설정','🏆 Ranking & Settings'), `<div class="cream-pill rounded-xl p-2 text-[11px] text-center mb-1.5">${tip}</div><div class="space-y-1.5">${rows}</div>${farmNameRow}${soundRow}${dev}<div class="mt-3 pt-2 border-t border-[#ba8149] flex justify-end"><button onclick="requestResetSave()" class="wood-btn wood-btn-red rounded-lg px-2.5 py-1 text-[10px] font-bold">${L('🗑️ 세이브 초기화','🗑️ Reset Save')}</button></div>`);
+    }
+
+    window.toggleSoundInModal = () => { soundOn = !soundOn; if (soundOn) sfxPop(); openRankModal(); };
+
+    window.openFarmRenameModal = () => {
+      const cur = (state.farmName || 'Dodo Farm').replace(/"/g, '&quot;');
+      openModal(L('🏡 농장 이름 변경','🏡 Rename Farm'), `
+        <div class="cream-pill rounded-xl p-3 space-y-2">
+          <p class="text-[11px] text-[#593224]">${L('나무 팻말과 랭킹에 표시될 농장 이름을 적어주세요! (최대 14자)','Enter a name for your farm signboard & ranking! (Max 14 chars)')}</p>
+          <input id="farmNameInput" type="text" maxlength="14" value="${cur}" placeholder="Dodo Farm" class="w-full rounded-lg border-2 border-[#ba8149] bg-white px-2.5 py-1.5 text-xs font-bold outline-none" />
+          <div class="flex justify-end gap-1.5 pt-1">
+            <button onclick="closeModal()" class="wood-btn rounded-lg px-3 py-1 text-xs font-bold">${L('취소','Cancel')}</button>
+            <button onclick="saveFarmName()" class="wood-btn wood-btn-green rounded-lg px-3.5 py-1 text-xs font-bold">${L('저장','Save')}</button>
+          </div>
+        </div>`);
+      setTimeout(() => document.getElementById('farmNameInput')?.focus(), 50);
+    };
+
+    window.saveFarmName = () => {
+      const val = document.getElementById('farmNameInput')?.value.trim();
+      state.farmName = val || 'Dodo Farm';
+      saveGame(); closeModal(); applyStaticI18n(); sfxChime();
+      spawnPopup(`🏡 ${state.farmName}!`, 50, 22);
+    };
+
+    window.openAnimalRenameModal = id => {
+      if (!id || currentScene === 'map') return;
+      const a = state.barns[currentScene]?.animals.find(x => x.id === id); if (!a) return;
+      const cur = getAnimalName(a).replace(/"/g, '&quot;');
+      openModal(L('✏️ 동물 이름 변경','✏️ Rename Animal'), `
+        <div class="cream-pill rounded-xl p-3 space-y-2">
+          <p class="text-[11px] text-[#593224]">${L('새 이름을 적어주세요! 비워두고 저장하면 기본 자동 번역 이름으로 돌아가요. (최대 12자)','Enter a custom name, or leave blank to restore the default auto-translated name. (Max 12 chars)')}</p>
+          <input id="animalNameInput" type="text" maxlength="12" value="${cur}" class="w-full rounded-lg border-2 border-[#ba8149] bg-white px-2.5 py-1.5 text-xs font-bold outline-none" />
+          <div class="flex justify-end gap-1.5 pt-1">
+            <button onclick="closeModal()" class="wood-btn rounded-lg px-3 py-1 text-xs font-bold">${L('취소','Cancel')}</button>
+            <button onclick="saveAnimalName('${id}')" class="wood-btn wood-btn-green rounded-lg px-3.5 py-1 text-xs font-bold">${L('저장','Save')}</button>
+          </div>
+        </div>`);
+      setTimeout(() => document.getElementById('animalNameInput')?.focus(), 50);
+    };
+
+    window.saveAnimalName = id => {
+      const a = state.barns[currentScene]?.animals.find(x => x.id === id); if (!a) return;
+      const val = document.getElementById('animalNameInput')?.value.trim();
+      a.customName = val || null;
+      saveGame(); closeModal(); updateAnimalCard(); sfxChime();
+      spawnPopup(`✏️ ${getAnimalName(a)}!`, 50, 22);
+    };
+
+    window.applyDevCode = () => {
+      if (!ENABLE_DEV_CODE) return;
+      if (document.getElementById('devCodeInput')?.value.trim().toLowerCase() === 'dodo777') {
+        state.devMode = true; state.coins += 15000; state.treats += 10;
+        Object.keys(BYPRODUCT_META).forEach(k => { state.inventory[k] = (state.inventory[k] || 0) + 10; });
+        ['barn2Unlocked','sheep1Unlocked','sheep2Unlocked','chicken1Unlocked','chicken2Unlocked','cow1Unlocked','cow2Unlocked'].forEach(u => { state.upgrades[u] = true; });
+        if (state.barns.barn2.animals.length < 2) state.barns.barn2.animals.push(createAnimal('pig','baby','spotted',false), createAnimal('pig','adult','golden',true));
+        if (state.barns.sheep1.animals.length < 2) state.barns.sheep1.animals.push(createAnimal('sheep','adult','white',true), createAnimal('sheep','adult','cotton',false));
+        if (state.barns.sheep2.animals.length < 2) state.barns.sheep2.animals.push(createAnimal('sheep','adult','cotton',false), createAnimal('sheep','adult','candy',false));
+        if (state.barns.chicken1.animals.length < 2) { state.barns.chicken1.animals.push(createAnimal('chicken','adult','white',false), createAnimal('chicken','adult','cloud',false)); state.barns.chicken1.nests[0] = { variant:'cloud' }; }
+        if (state.barns.chicken2.animals.length < 2) { state.barns.chicken2.animals.push(createAnimal('chicken','adult','cloud',false), createAnimal('chicken','adult','phoenix',false)); state.barns.chicken2.nests[0] = { variant:'phoenix' }; }
+        if (state.barns.cow1.animals.length < 2) { const c1 = createAnimal('cow','adult','classic',true), c2 = createAnimal('cow','adult','star',false); c2.flies = 2; state.barns.cow1.animals.push(c1, c2); }
+        if (state.barns.cow2.animals.length < 2) { const c3 = createAnimal('cow','adult','star',false), c4 = createAnimal('cow','adult','galaxy',false); c3.flies = 2; state.barns.cow2.animals.push(c3, c4); }
+        state.requests = [generateSupplyRequest(), generateSupplyRequest(), generateSupplyRequest(true)];
+        saveGame(); closeModal(); updateHUD(); sfxChime(); spawnPopup(L('🔑 테스트 모드 ON! (8개 축사 전체 해금)','🔑 Dev Mode ON! (All 8 barns unlocked)'), 50, 20);
+      } else { sfxPop(); spawnPopup(L('코드가 일치하지 않아요!','Invalid code!'), 50, 22); }
+    };
+
+    window.requestResetSave = () => openConfirm(L('🗑️ 세이브 초기화','🗑️ Reset Save'), L('정말로 농장 데이터를 처음부터 다시 시작할까요?','Reset all farm progress and start over?'), () => {
+      const keepLang = state?.lang || 'ko';
+      [SAVE_KEY, ...MIGRATE_KEYS].forEach(k => localStorage.removeItem(k));
+      createInitialState(); state.lang = keepLang; saveGame(); enterScene('map'); applyStaticI18n();
+      spawnPopup(L('농장을 새롭게 시작했어요! 🌱','Started a fresh farm! 🌱'), 50, 30);
+    });
+    function openConfirm(title, msg, onOk) {
+      window._okCb = () => { closeModal(); onOk(); };
+      openModal(title, `<p class="cream-pill rounded-xl p-3 text-center text-xs mb-2.5">${msg}</p><div class="flex justify-center gap-2"><button onclick="closeModal()" class="wood-btn rounded-lg px-4 py-1.5 text-xs font-bold">${L('취소','Cancel')}</button><button onclick="window._okCb()" class="wood-btn wood-btn-red rounded-lg px-4 py-1.5 text-xs font-bold">${L('확인','Confirm')}</button></div>`);
+    }
+
+    // ==================== 10. LISTENERS & BOOTSTRAP ====================
+    document.getElementById('btnBackMap').addEventListener('click', () => enterScene('map'));
+    document.getElementById('btnStorage').addEventListener('click', e => { e.stopPropagation(); toggleStorageDropdown(); });
+    document.getElementById('btnCloseStorage').addEventListener('click', () => toggleStorageDropdown(false));
+    document.addEventListener('click', e => { if (storageOpen && !document.getElementById('storageDropdown').contains(e.target) && !document.getElementById('btnStorage').contains(e.target)) toggleStorageDropdown(false); });
+    document.getElementById('dockBoard').addEventListener('click', openBoardModal);
+    document.getElementById('dockShop').addEventListener('click', () => openShopModal('tools'));
+    document.getElementById('dockRank').addEventListener('click', openRankModal);
+    document.getElementById('hudRankBtn').addEventListener('click', openRankModal);
+    document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+    document.getElementById('cardCloseBtn').addEventListener('click', () => selectAnimal(null));
+    document.getElementById('cardRenameBtn').addEventListener('click', () => openAnimalRenameModal(selectedAnimalId));
+    document.getElementById('farmSignboard').addEventListener('click', () => { getAC(); openFarmRenameModal(); });
+    document.getElementById('btnSleep').addEventListener('click', triggerTurnOffLights);
+    document.getElementById('btnNextDay').addEventListener('click', triggerNextDayFromNight);
+    document.getElementById('hudOtherPendingBtn').addEventListener('click', openAllBarnsQuickModal);
+    document.getElementById('btnLang').addEventListener('click', () => {
+      state.lang = isEn() ? 'ko' : 'en'; sfxPop(); saveGame(); applyStaticI18n();
+      spawnPopup(isEn() ? '🌐 Switched to English!' : '🌐 한국어로 변경되었어요!', 50, 20);
+    });
+    document.getElementById('btnDevSkip').addEventListener('click', () => {
+      if (!(ENABLE_DEV_CODE && state.devMode)) return;
+      if (state.phase === 'day') { getUnlockedBarnKeys().forEach(k => { state.barns[k].turnCompleted = true; }); transitionFarmToSunset(); }
+      else if (state.phase === 'sunset') { getUnlockedBarnKeys().forEach(k => { state.barns[k].turnCompleted = true; }); triggerTurnOffLights(); }
+      else triggerNextDayFromNight();
+    });
+    document.getElementById('hudCareBadge').addEventListener('click', () => {
+      if (currentScene === 'map' || state.phase === 'night') return;
+      if (isBarnComplete(currentScene)) { spawnPopup(L('이번 턴 할 일을 모두 마쳤어요! ✅','All tasks done! ✅'), 50, 18); return; }
+      const t = getBarnTaskBreakdown(currentScene), isS = isSheepBarn(currentScene), isC = isChickenBarn(currentScene), isW = isCowBarn(currentScene), p = [];
+      if (t.feed) p.push(isC?L('모이 1','Grain 1'):(isW?L('여물 1','Feed 1'):(isS?L('건초 1','Hay 1'):L('여물 1','Feed 1'))));
+      if (t.water) p.push(L(`물통 ${t.water}`,`Water ${t.water}`));
+      if (t.groom) p.push(isW?L(`등 긁기 ${t.groom}`,`Brush ${t.groom}`):(isS?L(`빗질 ${t.groom}`,`Brush ${t.groom}`):L(`목욕 ${t.groom}`,`Bath ${t.groom}`)));
+      if (t.flies) p.push(L(`날파리 ${t.flies}`,`Flies ${t.flies}`));
+      if (t.shear) p.push(L(`털깎기 ${t.shear}`,`Shear ${t.shear}`));
+      if (t.milk) p.push(L(`우유 짜기 ${t.milk}`,`Milk ${t.milk}`));
+      if (t.clean) p.push(L(`청소 ${t.clean}`,`Clean ${t.clean}`));
+      spawnPopup(`${L('남은 할 일:','Left:')} ${p.join(' · ')}`, 50, 18);
+    });
+    document.querySelectorAll('.map-plaque').forEach(btn => btn.addEventListener('click', () => {
+      getAC(); const a = btn.dataset.action;
+      if (a === 'pigWing') openWingModal('pig');
+      else if (a === 'sheepWing') openWingModal('sheep');
+      else if (a === 'chickenWing') openWingModal('chicken');
+      else if (a === 'cowWing') openWingModal('cow');
+      else if (a === 'board') openBoardModal();
+      else if (a === 'shop') openShopModal('tools');
+      else if (a === 'rank') openRankModal();
+    }));
+    document.getElementById('cardAdoptBtn').addEventListener('click', () => {
+      if (!selectedAnimalId || currentScene === 'map') return;
+      if (getAllAnimals().length <= 1) { spawnPopup(L('농장의 마지막 동물은 분양할 수 없어요!','Cannot rehome your last animal!'), 50, 30); return; }
+      const b = state.barns[currentScene], a = b.animals.find(x => x.id === selectedAnimalId); if (!a) return;
+      const price = getAdoptPrice(a), aName = getAnimalName(a);
+      openConfirm(L('🏡 이웃 농장 분양','🏡 Rehome Animal'), L(`'${aName}'를 이웃 농장으로 분양 보낼까요?<br/>보상: <b>+${price}🪙, 명성 +25⭐</b>`,`Send '${aName}' to a neighbor's farm?<br/>Reward: <b>+${price}🪙, Fame +25⭐</b>`), () => {
+        b.animals = b.animals.filter(x => x.id !== a.id); state.coins += price; state.fame += 25; selectAnimal(null); sfxChime();
+        spawnPopup(`${L('분양 완료!','Rehomed!')} +${price}🪙`, 50, 35); onBarnTaskUpdated(currentScene);
+      });
+    });
+    document.querySelectorAll('.tool-btn').forEach(btn => btn.addEventListener('click', () => { getAC(); setTool(btn.dataset.tool); }));
+    window.addEventListener('resize', resizeCanvas);
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now;
+      update(dt); ctx.clearRect(0, 0, W, H);
+      if (currentScene === 'map') drawFarmMap(now / 1000); else drawBarnScene(currentScene, now / 1000);
+      requestAnimationFrame(loop);
+    }
+    window.onload = function () { resizeCanvas(); loadGame(); enterScene('map'); applyStaticI18n(); requestAnimationFrame(loop); };
+  </script>
+</body>
+</html>
