@@ -74,6 +74,8 @@
           <button id="btnDevSkip" type="button" class="wood-btn wood-btn-dev hidden rounded-md px-1.5 py-0.5 text-[10px] sm:text-xs font-bold">⚡ 턴 스킵</button>
           <button id="btnSleep" type="button" class="wood-btn sleep-ready hidden rounded-md px-2 py-0.5 text-[11px] sm:text-xs font-bold">🌙 불 끄기</button>
           <button id="btnNextDay" type="button" class="wood-btn next-day-btn hidden rounded-md px-2 py-0.5 text-[11px] sm:text-xs font-bold">☀️ 다음 날</button>
+          <button id="btnBgm" type="button" class="wood-btn rounded-md px-1.5 py-0.5 text-[11px] sm:text-xs font-bold" title="BGM">🎵</button>
+          <button id="btnSfx" type="button" class="wood-btn rounded-md px-1.5 py-0.5 text-[11px] sm:text-xs font-bold" title="SFX">🔊</button>
           <button id="btnLang" type="button" class="wood-btn rounded-md px-1.5 py-0.5 text-[11px] sm:text-xs font-bold">🌐 EN</button>
         </div>
       </div>
@@ -165,6 +167,13 @@
     const SAVE_KEY = 'dodo_farm_v2_6_1';
     const MIGRATE_KEYS = ['dodo_farm_v2_6', 'dodo_farm_v2_5_1', 'dodo_farm_v2_5', 'dodo_farm_v2_4_1', 'dodo_farm_v2_4', 'dodo_farm_v2_3', 'dodo_farm_v2_2', 'dodo_farm_v2_1', 'dodo_farm_v2_0', 'dodo_farm_v1_5', 'dodo_farm_v1_4'];
     const ALL_BARN_KEYS = ['barn1', 'barn2', 'sheep1', 'sheep2', 'chicken1', 'chicken2', 'cow1', 'cow2'];
+    const FIREBASE_RTDB_URL = 'https://dodofarm-5d9d3-default-rtdb.asia-southeast1.firebasedatabase.app';
+    const PLAYER_ID_KEY = 'dodo_farm_player_id';
+    const BGM_PATHS = {
+      map: './audio/dodo-farm-main-bgm.mp3',
+      barn: './audio/dodo-farm-barn-bgm.mp3'
+    };
+    const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 
     const stageEl = document.getElementById('stage');
     const canvas = document.getElementById('gameCanvas');
@@ -372,7 +381,9 @@
 
     // ==================== 3. STATE, GEOMETRY & COLLISION ====================
     let state = null, currentScene = 'map', currentTool = 'pet', selectedAnimalId = null;
-    let soundOn = true, storageOpen = false, shopTab = 'tools', shopTargetBarn = 'barn1';
+    let soundOn = true, bgmOn = true, storageOpen = false, shopTab = 'tools', shopTargetBarn = 'barn1';
+    let rankTab = 'online', rankModalOpen = false;
+    let onlineBoard = [], onlineStatus = 'idle', fbSyncTimer = null, lastSyncedSig = '';
     const particles = [];
 
     const isSheepBarn = k => BARN_CONFIG[k]?.species === 'sheep';
@@ -705,6 +716,127 @@
       { name: `${state?.farmName || 'Dodo Farm'} (${L('나','Me')})`, score: getFarmScore(), title: L('힐링 목장주','Cozy Rancher'), isMe: true }
     ].sort((a, b) => b.score - a.score);
 
+    function getOrCreatePlayerId(forceNew = false) {
+      try {
+        if (!forceNew) {
+          const existing = localStorage.getItem(PLAYER_ID_KEY);
+          if (existing && /^[a-zA-Z0-9_-]{6,64}$/.test(existing)) return existing;
+        }
+      } catch (e) {}
+      const fresh = 'farm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      try { localStorage.setItem(PLAYER_ID_KEY, fresh); } catch (e) {}
+      return fresh;
+    }
+
+    function buildMyRankPayload() {
+      return {
+        name: (state?.farmName || 'Dodo Farm').trim().slice(0, 14) || 'Dodo Farm',
+        score: Math.max(0, Math.min(999999, Math.round(getFarmScore()))),
+        day: state?.day || 1,
+        animals: state ? getAllAnimals().length : 0,
+        updatedAt: Date.now()
+      };
+    }
+
+    function getOnlineLeaderboard() {
+      const myId = state?.playerId || '';
+      const my = buildMyRankPayload();
+      const others = onlineBoard
+        .filter(r => r && r.id !== myId)
+        .map(r => ({
+          id: r.id,
+          name: r.name,
+          score: r.score,
+          title: `Day ${r.day} · 🐾 ${r.animals}`,
+          updatedAt: r.updatedAt || 0,
+          isMe: false
+        }));
+      return [
+        ...others,
+        {
+          id: myId,
+          name: `${my.name} (${L('나','Me')})`,
+          score: my.score,
+          title: `Day ${my.day} · 🐾 ${my.animals}`,
+          updatedAt: my.updatedAt,
+          isMe: true
+        }
+      ].sort((a, b) => (b.score - a.score) || ((a.updatedAt || 0) - (b.updatedAt || 0)));
+    }
+
+    function getHudRankNumber() {
+      const lb = (onlineStatus === 'ok' || onlineBoard.length > 0) ? getOnlineLeaderboard() : getLeaderboard();
+      return lb.findIndex(r => r.isMe) + 1;
+    }
+
+    async function pushScoreNow(force = false) {
+      if (!state?.playerId) return;
+      const payload = buildMyRankPayload();
+      const sig = `${payload.name}|${payload.score}|${payload.day}|${payload.animals}`;
+      if (!force && sig === lastSyncedSig) return;
+      try {
+        const res = await fetch(`${FIREBASE_RTDB_URL}/ranks/${encodeURIComponent(state.playerId)}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        lastSyncedSig = sig;
+        const idx = onlineBoard.findIndex(x => x.id === state.playerId);
+        const rec = { id: state.playerId, ...payload };
+        if (idx >= 0) onlineBoard[idx] = rec; else onlineBoard.push(rec);
+        if (onlineStatus === 'idle') onlineStatus = 'ok';
+      } catch (e) {
+        if (onlineStatus !== 'ok') onlineStatus = 'error';
+      }
+    }
+
+    function syncScoreToFirebase(immediate = false) {
+      if (!state?.playerId) return;
+      if (fbSyncTimer) { clearTimeout(fbSyncTimer); fbSyncTimer = null; }
+      if (immediate) { pushScoreNow(true); return; }
+      fbSyncTimer = setTimeout(() => { fbSyncTimer = null; pushScoreNow(false); }, 2000);
+    }
+
+    function deleteScoreFromFirebase(playerId) {
+      if (!playerId) return;
+      fetch(`${FIREBASE_RTDB_URL}/ranks/${encodeURIComponent(playerId)}.json`, { method: 'DELETE' }).catch(() => {});
+    }
+
+    async function fetchOnlineLeaderboard(refreshModal = false) {
+      if (onlineStatus !== 'ok') onlineStatus = 'loading';
+      try {
+        const res = await fetch(`${FIREBASE_RTDB_URL}/ranks.json`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const list = [];
+        if (data && typeof data === 'object') {
+          Object.entries(data).forEach(([id, v]) => {
+            if (!v || typeof v !== 'object') return;
+            const score = Number(v.score);
+            if (!Number.isFinite(score)) return;
+            const rawName = typeof v.name === 'string' ? v.name : (typeof v.farmName === 'string' ? v.farmName : '');
+            list.push({
+              id,
+              name: rawName.trim() ? rawName.trim().slice(0, 14) : 'Dodo Farm',
+              score: Math.max(0, Math.min(999999, Math.round(score))),
+              day: Math.max(1, Math.round(Number(v.day) || 1)),
+              animals: Math.max(0, Math.round(Number(v.animals) || 0)),
+              updatedAt: Number(v.updatedAt) || 0
+            });
+          });
+        }
+        onlineBoard = list;
+        onlineStatus = 'ok';
+        updateHUD();
+      } catch (e) {
+        onlineStatus = 'error';
+      }
+      if (refreshModal && rankModalOpen && rankTab === 'online' && document.activeElement?.id !== 'devCodeInput') {
+        openRankModal(rankTab, false);
+      }
+    }
+
     function generateSupplyRequest(forceFestival = false) {
       const pool = Array.from(new Set(state ? getAllAnimals().map(a => getByproductIdForAnimal(a.species, a.variant)) : ['mud_normal']));
       if (!pool.length) pool.push('mud_normal');
@@ -746,7 +878,9 @@
       const geo = getBarnGeo('barn1'), p = pickValidPos('barn1', geo), barns = {};
       ALL_BARN_KEYS.forEach(k => { barns[k] = createEmptyBarn(k); });
       state = {
+        playerId: getOrCreatePlayerId(),
         lang: 'ko', farmName: 'Dodo Farm', day: 1, phase: 'day', coins: 60, inventory: createEmptyInventory(), fame: 20, treats: 2, devMode: false,
+        bgmOn, sfxOn: soundOn,
         upgrades: { rainbowSponge:false, powerShower:false, goldenBroom:false, goldenShears:false, goldenBasket:false, bigBrush:false, goldenBucket:false, barn2Unlocked:false, sheep1Unlocked:false, sheep2Unlocked:false, chicken1Unlocked:false, chicken2Unlocked:false, cow1Unlocked:false, cow2Unlocked:false },
         barns, requests: [], lastSavedAt: Date.now()
       };
@@ -758,9 +892,15 @@
     }
 
     function normalizeLoadedState(p) {
+      p.playerId = (typeof p.playerId === 'string' && /^[a-zA-Z0-9_-]{6,64}$/.test(p.playerId)) ? p.playerId : getOrCreatePlayerId();
+      try { localStorage.setItem(PLAYER_ID_KEY, p.playerId); } catch (e) {}
       p.lang = p.lang === 'en' ? 'en' : 'ko';
       p.farmName = (typeof p.farmName === 'string' && p.farmName.trim()) ? p.farmName.trim() : 'Dodo Farm';
       p.devMode = Boolean(p.devMode);
+      p.bgmOn = p.bgmOn !== false;
+      p.sfxOn = p.sfxOn !== false;
+      bgmOn = p.bgmOn;
+      soundOn = p.sfxOn;
       if (!p.inventory) {
         p.inventory = createEmptyInventory();
         if (p.sparkleMud) p.inventory.mud_sparkle = p.sparkleMud;
@@ -806,7 +946,13 @@
       return p;
     }
 
-    function saveGame() { if (!state) return; state.lastSavedAt = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} }
+    function saveGame() {
+      if (!state) return;
+      state.bgmOn = bgmOn; state.sfxOn = soundOn;
+      state.lastSavedAt = Date.now();
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+      syncScoreToFirebase(false);
+    }
     function loadGame() {
       try {
         let raw = localStorage.getItem(SAVE_KEY) || MIGRATE_KEYS.map(k => localStorage.getItem(k)).find(Boolean);
@@ -859,6 +1005,118 @@
     const sfxSweep = () => playTone(210, 130, 0.07, 'sawtooth', 0.04);
     const sfxChime = () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => playTone(f, f, 0.2, 'triangle', 0.1), i * 75));
     const sfxLullaby = () => [523.25, 440, 392, 329.63].forEach((f, i) => setTimeout(() => playTone(f, f, 0.35, 'sine', 0.08), i * 190));
+
+    // Scene-based BGM Manager (Main Map vs All Barns)
+    const bgmTracks = {
+      map: new Audio(BGM_PATHS.map),
+      barn: new Audio(BGM_PATHS.barn)
+    };
+    Object.values(bgmTracks).forEach(track => {
+      track.loop = true;
+      track.preload = 'auto';
+      track.volume = 0.35;
+    });
+    let currentBgmKey = null;
+    let bgmUnlocked = false;
+    let bgmPlayPending = false;
+
+    function stopAllBgm(resetTime = false) {
+      bgmPlayPending = false;
+      Object.values(bgmTracks).forEach(t => {
+        try { t.pause(); if (resetTime) t.currentTime = 0; } catch (e) {}
+      });
+      if (resetTime) currentBgmKey = null;
+    }
+
+    function syncBgmForScene(scene = currentScene, fromGesture = false) {
+      const targetKey = scene === 'map' ? 'map' : 'barn';
+      if (!bgmOn) {
+        stopAllBgm(false);
+        currentBgmKey = targetKey;
+        return;
+      }
+      const otherKey = targetKey === 'map' ? 'barn' : 'map';
+      const otherTrack = bgmTracks[otherKey];
+      const targetTrack = bgmTracks[targetKey];
+      if (otherTrack && !otherTrack.paused) {
+        try { otherTrack.pause(); otherTrack.currentTime = 0; } catch (e) {}
+      }
+      const switched = currentBgmKey !== targetKey;
+      if (switched && targetTrack) {
+        bgmPlayPending = false;
+        try { targetTrack.currentTime = 0; } catch (e) {}
+      }
+      currentBgmKey = targetKey;
+      if (targetTrack && targetTrack.paused && (!bgmPlayPending || fromGesture)) {
+        bgmPlayPending = true;
+        const p = targetTrack.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => { bgmUnlocked = true; bgmPlayPending = false; }).catch(() => { bgmPlayPending = false; });
+        } else {
+          bgmUnlocked = true; bgmPlayPending = false;
+        }
+      }
+    }
+
+    function unlockAudioOnFirstTouch(e) {
+      if (soundOn) getAC();
+      if (e?.target?.closest?.('#btnBgm, [data-bgm-toggle]')) return;
+      if (bgmOn) {
+        const targetKey = currentScene === 'map' ? 'map' : 'barn';
+        const track = bgmTracks[targetKey];
+        if (track && track.paused) syncBgmForScene(currentScene, true);
+      }
+    }
+
+    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(evt => {
+      window.addEventListener(evt, unlockAudioOnFirstTouch, { capture: true, passive: true });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        stopAllBgm(false);
+      } else if (bgmOn && bgmUnlocked) {
+        syncBgmForScene(currentScene, false);
+      }
+    });
+
+    function updateAudioButtons() {
+      const bgmBtn = document.getElementById('btnBgm');
+      const sfxBtn = document.getElementById('btnSfx');
+      if (bgmBtn) {
+        bgmBtn.textContent = bgmOn ? '🎵' : '🎵✕';
+        bgmBtn.classList.toggle('opacity-55', !bgmOn);
+        bgmBtn.title = bgmOn ? L('배경음악(BGM) 끄기','Mute BGM') : L('배경음악(BGM) 켜기','Unmute BGM');
+        bgmBtn.setAttribute('aria-pressed', String(bgmOn));
+      }
+      if (sfxBtn) {
+        sfxBtn.textContent = soundOn ? '🔊' : '🔇';
+        sfxBtn.classList.toggle('opacity-55', !soundOn);
+        sfxBtn.title = soundOn ? L('효과음(SFX) 끄기','Mute SFX') : L('효과음(SFX) 켜기','Unmute SFX');
+        sfxBtn.setAttribute('aria-pressed', String(soundOn));
+      }
+    }
+
+    function toggleBgm(showPopup = false, refreshRankModal = false) {
+      bgmOn = !bgmOn;
+      if (state) state.bgmOn = bgmOn;
+      if (bgmOn) syncBgmForScene(currentScene, true);
+      else stopAllBgm(false);
+      updateAudioButtons();
+      saveGame();
+      if (showPopup) spawnPopup(bgmOn ? L('🎵 배경음악 켜짐','🎵 BGM ON') : L('🔇 배경음악 꺼짐','🔇 BGM OFF'), 50, 18);
+      if (refreshRankModal && rankModalOpen) openRankModal(rankTab, false);
+    }
+
+    function toggleSfx(showPopup = false, refreshRankModal = false) {
+      soundOn = !soundOn;
+      if (state) state.sfxOn = soundOn;
+      if (soundOn) sfxPop();
+      updateAudioButtons();
+      saveGame();
+      if (showPopup) spawnPopup(soundOn ? L('🔊 효과음 켜짐','🔊 SFX ON') : L('🔇 효과음 꺼짐','🔇 SFX OFF'), 50, 18);
+      if (refreshRankModal && rankModalOpen) openRankModal(rankTab, false);
+    }
 
     function resizeCanvas() {
       const r = stageEl.getBoundingClientRect(), cw = Math.max(100, r.width), ch = Math.max(100, r.height);
@@ -1478,7 +1736,7 @@
       document.getElementById('plaqueShop').textContent = L('🏪 상점','🏪 Shop');
       document.getElementById('plaqueRank').textContent = L('🏆 랭킹','🏆 Rank');
       if (currentScene !== 'map') document.getElementById('hudTitle').textContent = tx(BARN_CONFIG[currentScene].title);
-      updateHUD(); updateAnimalCard();
+      updateAudioButtons(); updateHUD(); updateAnimalCard();
     }
 
     function toggleStorageDropdown(force) {
@@ -1550,7 +1808,7 @@
       document.getElementById('finishLabel').textContent = isC?L('바구니','Eggs'):(isW?L('우유짜기','Milk'):(isS?L('털깎기','Shear'):L('샤워','Rinse')));
       document.getElementById('broomEmoji').textContent = state.upgrades.goldenBroom?'✨':'🧹';
 
-      document.getElementById('hudRank').textContent = `#${getLeaderboard().findIndex(r => r.isMe) + 1}`;
+      document.getElementById('hudRank').textContent = `#${getHudRankNumber()}`;
       document.getElementById('hudDay').textContent = `Day ${state.day}`;
       document.getElementById('hudPhase').textContent = { day:L('☀️ 낮','☀️ Day'), sunset:L('🌇 노을','🌇 Eve'), night:L('🌙 밤','🌙 Night') }[state.phase];
       document.getElementById('btnDevSkip').classList.toggle('hidden', !(ENABLE_DEV_CODE && state.devMode));
@@ -1600,17 +1858,19 @@
       document.getElementById('mapDock').classList.toggle('hidden', !isMap);
       document.getElementById('barnDock').classList.toggle('hidden', isMap);
       document.getElementById('barnDock').classList.toggle('grid', !isMap);
+      syncBgmForScene(scene);
       updateHUD(); updateInspectHint(); if (isMap) positionMapPlaques();
     }
 
     function openModal(title, html, hideClose = false) {
       if (storageOpen) toggleStorageDropdown(false);
+      rankModalOpen = false;
       document.getElementById('modalTitle').textContent = title;
       document.getElementById('modalBody').innerHTML = html;
       document.getElementById('modalCloseBtn').classList.toggle('hidden', hideClose);
       const ov = document.getElementById('modalOverlay'); ov.classList.remove('hidden'); ov.classList.add('flex');
     }
-    const closeModal = () => { const ov = document.getElementById('modalOverlay'); ov.classList.add('hidden'); ov.classList.remove('flex'); };
+    const closeModal = () => { rankModalOpen = false; const ov = document.getElementById('modalOverlay'); ov.classList.add('hidden'); ov.classList.remove('flex'); };
 
     function openWingModal(wingKey) {
       const w = WING_CONFIG[wingKey];
@@ -1733,21 +1993,61 @@
       sfxChime(); updateHUD(); saveGame(); openShopModal(); spawnPopup(`${h.icon} ${tx(h.name)} ${L('배정 완료!','assigned!')}`, 50, 26);
     };
 
-    function openRankModal() {
-      const lb = getLeaderboard(), my = lb.findIndex(r => r.isMe), next = my > 0 ? lb[my - 1] : null;
+    function openRankModal(tab, shouldFetch = true) {
+      if (tab === 'online' || tab === 'npc') rankTab = tab;
+      const isOnline = rankTab === 'online';
+      const lb = isOnline ? getOnlineLeaderboard() : getLeaderboard();
+      const my = lb.findIndex(r => r.isMe), next = my > 0 ? lb[my - 1] : null;
       const gap = next ? (next.score - lb[my].score).toLocaleString() : '0';
-      const tip = next ? L(`다음 순위(${next.name})까지 <b>${gap}점</b> 남았어요!`,`<b>${gap} pts</b> to pass ${next.name}!`) : L('🎉 축하해요! 우리 농장이 마을 1등이에요!','🎉 You are #1 in the village!');
-      const rows = lb.map((r, i) => `<div class="${r.isMe?'bg-[#ffe8b3] border-[#c24136]':'bg-[#fff6e2] border-[#ba8149]'} border-2 rounded-xl px-2.5 py-1.5 flex items-center justify-between"><div class="flex items-center gap-2"><span class="font-title w-7 text-center text-sm ${i<3?'text-[#c24136]':''}">${isEn()?`#${i+1}`:`${i+1}위`}</span><div><div class="font-bold text-xs">${r.name}</div><div class="text-[10px] text-[#7a523e]">${r.title}</div></div></div><span class="font-bold text-xs text-[#9c6311]">${r.score.toLocaleString()}${L('점','pt')}</span></div>`).join('');
-      const farmNameRow = `<div class="cream-pill rounded-xl p-2.5 mt-2.5 flex items-center justify-between gap-2"><div class="min-w-0"><div class="font-bold text-xs text-[#4a2416]">${L('🏡 농장 이름','🏡 Farm Name')}</div><div class="text-[11px] text-[#7a523e] truncate">${state.farmName || 'Dodo Farm'}</div></div><button onclick="openFarmRenameModal()" class="wood-btn rounded-lg px-3 py-1 text-[11px] font-bold shrink-0">${L('✏️ 변경','✏️ Edit')}</button></div>`;
-      const soundRow = `<div class="cream-pill rounded-xl p-2.5 mt-2 flex items-center justify-between"><span class="font-bold text-xs text-[#4a2416]">${soundOn ? L('🔊 효과음: 켜짐','🔊 Sound: ON') : L('🔇 효과음: 꺼짐','🔇 Sound: OFF')}</span><button onclick="toggleSoundInModal()" class="wood-btn ${soundOn?'wood-btn-green':''} rounded-lg px-3 py-1 text-[11px] font-bold">${soundOn ? L('끄기','Turn Off') : L('켜기','Turn On')}</button></div>`;
+      const tip = next
+        ? L(`다음 순위(${escHtml(next.name)})까지 <b>${gap}점</b> 남았어요!`,`<b>${gap} pts</b> to pass ${escHtml(next.name)}!`)
+        : (isOnline
+            ? L('🎉 축하해요! 실시간 랭킹 1등이에요!','🎉 You are #1 on the live leaderboard!')
+            : L('🎉 축하해요! 우리 농장이 마을 1등이에요!','🎉 You are #1 in the village!'));
+
+      const tabsHtml = `<div class="grid grid-cols-2 gap-1.5 mb-2">
+        <button onclick="openRankModal('online', true)" class="wood-btn ${isOnline?'active-tool':''} rounded-lg py-1.5 text-[11px] font-bold">${L('🌐 실시간 랭킹','🌐 Live Ranking')}</button>
+        <button onclick="openRankModal('npc', false)" class="wood-btn ${!isOnline?'active-tool':''} rounded-lg py-1.5 text-[11px] font-bold">${L('🏡 마을 NPC','🏡 Village NPC')}</button>
+      </div>`;
+
+      let onlineBar = '';
+      if (isOnline) {
+        const stText = onlineStatus === 'loading'
+          ? L('⏳ Firebase 불러오는 중...','⏳ Loading Firebase...')
+          : (onlineStatus === 'error'
+              ? L('⚠️ 서버 연결 실패 (내 기록만 표시)','⚠️ Offline (showing local score)')
+              : L(`🟢 실시간 연동 · 총 ${lb.length}개 농장`,`🟢 Live synced · ${lb.length} farms`));
+        onlineBar = `<div class="flex items-center justify-between gap-1.5 mb-1.5 px-1">
+          <span class="text-[10px] font-bold text-[#6e4a35]">${stText}</span>
+          <button onclick="refreshOnlineRank()" class="wood-btn rounded-md px-2 py-0.5 text-[10px] font-bold shrink-0">${L('🔄 새로고침','🔄 Refresh')}</button>
+        </div>`;
+      }
+
+      const displayList = lb.slice(0, 50);
+      if (my >= 50) displayList.push(lb[my]);
+      const rows = displayList.map((r, idx) => {
+        const rankNum = (my >= 50 && idx === displayList.length - 1) ? my + 1 : idx + 1;
+        return `<div class="${r.isMe?'bg-[#ffe8b3] border-[#c24136]':'bg-[#fff6e2] border-[#ba8149]'} border-2 rounded-xl px-2.5 py-1.5 flex items-center justify-between"><div class="flex items-center gap-2 min-w-0"><span class="font-title w-7 text-center text-sm shrink-0 ${rankNum<=3?'text-[#c24136]':''}">${isEn()?`#${rankNum}`:`${rankNum}위`}</span><div class="min-w-0"><div class="font-bold text-xs truncate">${escHtml(r.name)}</div><div class="text-[10px] text-[#7a523e] truncate">${escHtml(r.title)}</div></div></div><span class="font-bold text-xs text-[#9c6311] shrink-0 ml-1">${r.score.toLocaleString()}${L('점','pt')}</span></div>`;
+      }).join('');
+
+      const farmNameRow = `<div class="cream-pill rounded-xl p-2.5 mt-2.5 flex items-center justify-between gap-2"><div class="min-w-0"><div class="font-bold text-xs text-[#4a2416]">${L('🏡 농장 이름','🏡 Farm Name')}</div><div class="text-[11px] text-[#7a523e] truncate">${escHtml(state.farmName || 'Dodo Farm')}</div></div><button onclick="openFarmRenameModal()" class="wood-btn rounded-lg px-3 py-1 text-[11px] font-bold shrink-0">${L('✏️ 변경','✏️ Edit')}</button></div>`;
+      const bgmRow = `<div class="cream-pill rounded-xl p-2.5 mt-2 flex items-center justify-between"><span class="font-bold text-xs text-[#4a2416]">${bgmOn ? L('🎵 배경음악(BGM): 켜짐','🎵 BGM: ON') : L('🔇 배경음악(BGM): 꺼짐','🔇 BGM: OFF')}</span><button data-bgm-toggle="1" onclick="toggleBgmInModal()" class="wood-btn ${bgmOn?'wood-btn-green':''} rounded-lg px-3 py-1 text-[11px] font-bold">${bgmOn ? L('끄기','Turn Off') : L('켜기','Turn On')}</button></div>`;
+      const sfxRow = `<div class="cream-pill rounded-xl p-2.5 mt-1.5 flex items-center justify-between"><span class="font-bold text-xs text-[#4a2416]">${soundOn ? L('🔊 효과음(SFX): 켜짐','🔊 SFX: ON') : L('🔇 효과음(SFX): 꺼짐','🔇 SFX: OFF')}</span><button onclick="toggleSoundInModal()" class="wood-btn ${soundOn?'wood-btn-green':''} rounded-lg px-3 py-1 text-[11px] font-bold">${soundOn ? L('끄기','Turn Off') : L('켜기','Turn On')}</button></div>`;
       const dev = ENABLE_DEV_CODE ? `<div class="cream-pill rounded-xl p-2.5 mt-2 space-y-1.5"><div class="font-bold text-xs text-[#693cb5]">${L('🔑 테스트 코드 (개발용)','🔑 Dev Test Code')}</div><div class="flex gap-1.5"><input id="devCodeInput" type="text" placeholder="${L('비밀 코드 입력','Enter code')}" class="flex-1 rounded-lg border-2 border-[#ba8149] bg-white px-2 py-1 text-[11px] outline-none" /><button onclick="applyDevCode()" class="wood-btn wood-btn-dev rounded-lg px-3 py-1 text-[11px] font-bold shrink-0">${L('적용','Apply')}</button></div></div>` : '';
-      openModal(L('🏆 마을 랭킹 & 설정','🏆 Ranking & Settings'), `<div class="cream-pill rounded-xl p-2 text-[11px] text-center mb-1.5">${tip}</div><div class="space-y-1.5">${rows}</div>${farmNameRow}${soundRow}${dev}<div class="mt-3 pt-2 border-t border-[#ba8149] flex justify-end"><button onclick="requestResetSave()" class="wood-btn wood-btn-red rounded-lg px-2.5 py-1 text-[10px] font-bold">${L('🗑️ 세이브 초기화','🗑️ Reset Save')}</button></div>`);
+      openModal(L('🏆 농장 랭킹 & 설정','🏆 Ranking & Settings'), `${tabsHtml}${onlineBar}<div class="cream-pill rounded-xl p-2 text-[11px] text-center mb-1.5">${tip}</div><div class="space-y-1.5">${rows}</div>${farmNameRow}${bgmRow}${sfxRow}${dev}<div class="mt-3 pt-2 border-t border-[#ba8149] flex justify-end"><button onclick="requestResetSave()" class="wood-btn wood-btn-red rounded-lg px-2.5 py-1 text-[10px] font-bold">${L('🗑️ 세이브 초기화','🗑️ Reset Save')}</button></div>`);
+      rankModalOpen = true;
+      if (isOnline && shouldFetch) {
+        pushScoreNow(false).finally(() => fetchOnlineLeaderboard(true));
+      }
     }
 
-    window.toggleSoundInModal = () => { soundOn = !soundOn; if (soundOn) sfxPop(); openRankModal(); };
+    window.openRankModal = openRankModal;
+    window.refreshOnlineRank = () => { sfxPop(); pushScoreNow(true).finally(() => fetchOnlineLeaderboard(true)); };
+    window.toggleBgmInModal = () => toggleBgm(false, true);
+    window.toggleSoundInModal = () => toggleSfx(false, true);
 
     window.openFarmRenameModal = () => {
-      const cur = (state.farmName || 'Dodo Farm').replace(/"/g, '&quot;');
+      const cur = escHtml(state.farmName || 'Dodo Farm');
       openModal(L('🏡 농장 이름 변경','🏡 Rename Farm'), `
         <div class="cream-pill rounded-xl p-3 space-y-2">
           <p class="text-[11px] text-[#593224]">${L('나무 팻말과 랭킹에 표시될 농장 이름을 적어주세요! (최대 14자)','Enter a name for your farm signboard & ranking! (Max 14 chars)')}</p>
@@ -1763,7 +2063,7 @@
     window.saveFarmName = () => {
       const val = document.getElementById('farmNameInput')?.value.trim();
       state.farmName = val || 'Dodo Farm';
-      saveGame(); closeModal(); applyStaticI18n(); sfxChime();
+      saveGame(); syncScoreToFirebase(true); closeModal(); applyStaticI18n(); sfxChime();
       spawnPopup(`🏡 ${state.farmName}!`, 50, 22);
     };
 
@@ -1810,9 +2110,13 @@
     };
 
     window.requestResetSave = () => openConfirm(L('🗑️ 세이브 초기화','🗑️ Reset Save'), L('정말로 농장 데이터를 처음부터 다시 시작할까요?','Reset all farm progress and start over?'), () => {
-      const keepLang = state?.lang || 'ko';
+      const keepLang = state?.lang || 'ko', oldId = state?.playerId;
+      deleteScoreFromFirebase(oldId);
+      onlineBoard = onlineBoard.filter(x => x.id !== oldId);
+      lastSyncedSig = '';
       [SAVE_KEY, ...MIGRATE_KEYS].forEach(k => localStorage.removeItem(k));
-      createInitialState(); state.lang = keepLang; saveGame(); enterScene('map'); applyStaticI18n();
+      getOrCreatePlayerId(true);
+      createInitialState(); state.lang = keepLang; saveGame(); syncScoreToFirebase(true); enterScene('map'); applyStaticI18n();
       spawnPopup(L('농장을 새롭게 시작했어요! 🌱','Started a fresh farm! 🌱'), 50, 30);
     });
     function openConfirm(title, msg, onOk) {
@@ -1827,8 +2131,8 @@
     document.addEventListener('click', e => { if (storageOpen && !document.getElementById('storageDropdown').contains(e.target) && !document.getElementById('btnStorage').contains(e.target)) toggleStorageDropdown(false); });
     document.getElementById('dockBoard').addEventListener('click', openBoardModal);
     document.getElementById('dockShop').addEventListener('click', () => openShopModal('tools'));
-    document.getElementById('dockRank').addEventListener('click', openRankModal);
-    document.getElementById('hudRankBtn').addEventListener('click', openRankModal);
+    document.getElementById('dockRank').addEventListener('click', () => openRankModal(rankTab, true));
+    document.getElementById('hudRankBtn').addEventListener('click', () => openRankModal(rankTab, true));
     document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
     document.getElementById('cardCloseBtn').addEventListener('click', () => selectAnimal(null));
     document.getElementById('cardRenameBtn').addEventListener('click', () => openAnimalRenameModal(selectedAnimalId));
@@ -1836,6 +2140,8 @@
     document.getElementById('btnSleep').addEventListener('click', triggerTurnOffLights);
     document.getElementById('btnNextDay').addEventListener('click', triggerNextDayFromNight);
     document.getElementById('hudOtherPendingBtn').addEventListener('click', openAllBarnsQuickModal);
+    document.getElementById('btnBgm').addEventListener('click', () => toggleBgm(true, false));
+    document.getElementById('btnSfx').addEventListener('click', () => toggleSfx(true, false));
     document.getElementById('btnLang').addEventListener('click', () => {
       state.lang = isEn() ? 'ko' : 'en'; sfxPop(); saveGame(); applyStaticI18n();
       spawnPopup(isEn() ? '🌐 Switched to English!' : '🌐 한국어로 변경되었어요!', 50, 20);
@@ -1867,14 +2173,14 @@
       else if (a === 'cowWing') openWingModal('cow');
       else if (a === 'board') openBoardModal();
       else if (a === 'shop') openShopModal('tools');
-      else if (a === 'rank') openRankModal();
+      else if (a === 'rank') openRankModal(rankTab, true);
     }));
     document.getElementById('cardAdoptBtn').addEventListener('click', () => {
       if (!selectedAnimalId || currentScene === 'map') return;
       if (getAllAnimals().length <= 1) { spawnPopup(L('농장의 마지막 동물은 분양할 수 없어요!','Cannot rehome your last animal!'), 50, 30); return; }
       const b = state.barns[currentScene], a = b.animals.find(x => x.id === selectedAnimalId); if (!a) return;
       const price = getAdoptPrice(a), aName = getAnimalName(a);
-      openConfirm(L('🏡 이웃 농장 분양','🏡 Rehome Animal'), L(`'${aName}'를 이웃 농장으로 분양 보낼까요?<br/>보상: <b>+${price}🪙, 명성 +25⭐</b>`,`Send '${aName}' to a neighbor's farm?<br/>Reward: <b>+${price}🪙, Fame +25⭐</b>`), () => {
+      openConfirm(L('🏡 이웃 농장 분양','🏡 Rehome Animal'), L(`'${escHtml(aName)}'를 이웃 농장으로 분양 보낼까요?<br/>보상: <b>+${price}🪙, 명성 +25⭐</b>`,`Send '${escHtml(aName)}' to a neighbor's farm?<br/>Reward: <b>+${price}🪙, Fame +25⭐</b>`), () => {
         b.animals = b.animals.filter(x => x.id !== a.id); state.coins += price; state.fame += 25; selectAnimal(null); sfxChime();
         spawnPopup(`${L('분양 완료!','Rehomed!')} +${price}🪙`, 50, 35); onBarnTaskUpdated(currentScene);
       });
@@ -1889,7 +2195,11 @@
       if (currentScene === 'map') drawFarmMap(now / 1000); else drawBarnScene(currentScene, now / 1000);
       requestAnimationFrame(loop);
     }
-    window.onload = function () { resizeCanvas(); loadGame(); enterScene('map'); applyStaticI18n(); requestAnimationFrame(loop); };
+    window.onload = function () {
+      resizeCanvas(); loadGame(); enterScene('map'); applyStaticI18n();
+      pushScoreNow(true).finally(() => fetchOnlineLeaderboard(false));
+      requestAnimationFrame(loop);
+    };
   </script>
 </body>
 </html>
