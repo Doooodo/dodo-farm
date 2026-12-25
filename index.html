@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Dodo Farm v2.6.1 - KR/EN</title>
+  <title>Dodo Farm v2.7 - KR/EN</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -45,6 +45,13 @@
     .cozy-scroll::-webkit-scrollbar { width: 6px; }
     .cozy-scroll::-webkit-scrollbar-track { background: #e8cfa3; border-radius: 4px; }
     .cozy-scroll::-webkit-scrollbar-thumb { background: #9e6238; border-radius: 4px; }
+    @keyframes festPulse { 0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,209,102,.85),0 3px 0 #361a0e} 50%{transform:scale(1.04);box-shadow:0 0 14px 4px rgba(255,209,102,.95),0 3px 0 #361a0e} }
+    .festival-ready-btn { background: linear-gradient(180deg,#ffe066,#f59f28); color: #4a2416; border: 2.5px solid #4a2416; animation: festPulse 1.5s ease-in-out infinite; }
+    .story-badge-wrap { position: absolute; top: 8px; right: 10px; pointer-events: auto; z-index: 15; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+    #storyOverlay { background: radial-gradient(circle at 50% 25%, #23284d 0%, #0e1021 100%); }
+    #storyCanvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+    @keyframes phoneShake { 0%,100%{transform:rotate(0deg)} 20%{transform:rotate(-8deg)} 40%{transform:rotate(8deg)} 60%{transform:rotate(-6deg)} 80%{transform:rotate(6deg)} }
+    .phone-ring { display: inline-block; animation: phoneShake .55s ease-in-out infinite; }
   </style>
 </head>
 <body>
@@ -98,6 +105,14 @@
         <div id="farmSignboard" class="farm-sign-wrap" title="농장 이름 변경">
           <div class="farm-sign-ropes"><div class="farm-sign-rope"></div><div class="farm-sign-rope"></div></div>
           <div class="farm-sign-board"><span class="farm-sign-nail left"></span><span id="farmSignText" class="farm-sign-text">Dodo Farm</span><span class="farm-sign-nail right"></span></div>
+        </div>
+        <div class="story-badge-wrap">
+          <button id="btnStoryJournal" type="button" class="wood-btn rounded-xl px-2.5 py-1 text-[11px] sm:text-xs font-bold flex items-center gap-1 shadow-md">
+            <span>📖</span><span id="storyJournalLabel" class="font-title">목표</span>
+          </button>
+          <button id="btnFestivalTrigger" type="button" class="hidden festival-ready-btn rounded-xl px-2.5 py-1.5 text-[11px] sm:text-xs font-title font-bold flex items-center gap-1 cursor-pointer">
+            <span>🎪</span><span id="festivalTriggerLabel">대축제 열기!</span>
+          </button>
         </div>
         <button type="button" data-action="pigWing" id="plaquePigWing" class="map-plaque"></button>
         <button type="button" data-action="sheepWing" id="plaqueSheep" class="map-plaque locked"></button>
@@ -162,11 +177,59 @@
     </div>
   </div>
 
+  <!-- STORY CUTSCENE OVERLAY -->
+  <div id="storyOverlay" class="fixed inset-0 z-50 hidden flex-col items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-md flex flex-col gap-2.5 max-h-[92dvh]">
+      <div class="flex items-center justify-between px-1">
+        <span id="storyHeaderTag" class="rounded-full bg-white/15 border border-white/25 px-2.5 py-0.5 text-[11px] font-bold text-[#ffe9a8]">📖 Story</span>
+        <div class="flex items-center gap-1.5">
+          <button id="storyLangBtn" type="button" class="wood-btn rounded-lg px-2 py-0.5 text-[11px] font-bold">🌐 EN</button>
+          <button id="storySkipBtn" type="button" class="wood-btn rounded-lg px-2.5 py-0.5 text-[11px] font-bold opacity-90">건너뛰기 ⏭️</button>
+        </div>
+      </div>
+      <div class="relative w-full aspect-[16/10] rounded-2xl overflow-hidden border-[3px] border-[#4a2416] shadow-2xl bg-[#11152b] shrink-0">
+        <canvas id="storyCanvas"></canvas>
+        <div id="storySceneBadge" class="hidden absolute top-2 left-2 rounded-full bg-black/55 border border-white/20 px-2.5 py-0.5 text-[10px] font-bold text-[#fff4c2]"></div>
+      </div>
+      <div id="storyDialogueCard" class="wood-panel rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span id="storySpeaker" class="cream-pill rounded-full px-2.5 py-0.5 font-title text-xs sm:text-sm text-[#4a2416]"></span>
+          <span id="storyProgressDots" class="text-[10px] font-bold text-[#6e4a35]"></span>
+        </div>
+        <p id="storyText" class="text-xs sm:text-sm font-bold leading-relaxed text-[#4a2416] min-h-[3.2rem]"></p>
+        <div id="storyInputWrap" class="hidden space-y-1.5">
+          <input id="storyFarmNameInput" type="text" maxlength="14" class="w-full rounded-xl border-2 border-[#7a442a] bg-[#fffdf7] px-3 py-2 text-sm font-bold text-[#4a2416] outline-none focus:border-[#c24136]" />
+          <div id="storyInputHint" class="text-[10px] font-bold text-[#7a442a]"></div>
+        </div>
+        <div id="storyCreditsBox" class="hidden cozy-scroll max-h-[34dvh] overflow-y-auto space-y-2"></div>
+        <div class="flex items-center justify-end gap-2 pt-0.5">
+          <button id="storyNextBtn" type="button" class="wood-btn wood-btn-green rounded-xl px-4 py-2 font-title text-sm">다음 ▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     const ENABLE_DEV_CODE = true;
-    const SAVE_KEY = 'dodo_farm_v2_6_1';
-    const MIGRATE_KEYS = ['dodo_farm_v2_6', 'dodo_farm_v2_5_1', 'dodo_farm_v2_5', 'dodo_farm_v2_4_1', 'dodo_farm_v2_4', 'dodo_farm_v2_3', 'dodo_farm_v2_2', 'dodo_farm_v2_1', 'dodo_farm_v2_0', 'dodo_farm_v1_5', 'dodo_farm_v1_4'];
+    const SAVE_KEY = 'dodo_farm_v2_7';
+    const MIGRATE_KEYS = ['dodo_farm_v2_6_1', 'dodo_farm_v2_6', 'dodo_farm_v2_5_1', 'dodo_farm_v2_5', 'dodo_farm_v2_4_1', 'dodo_farm_v2_4', 'dodo_farm_v2_3', 'dodo_farm_v2_2', 'dodo_farm_v2_1', 'dodo_farm_v2_0', 'dodo_farm_v1_5', 'dodo_farm_v1_4'];
     const ALL_BARN_KEYS = ['barn1', 'barn2', 'sheep1', 'sheep2', 'chicken1', 'chicken2', 'cow1', 'cow2'];
+    const BARN_UNLOCK_ORDER = [
+      { id:'barn1',    uKey:null,               name:['돼지 1축사','Pig Barn 1'] },
+      { id:'sheep1',   uKey:'sheep1Unlocked',   name:['양 1축사','Sheep Barn 1'] },
+      { id:'chicken1', uKey:'chicken1Unlocked', name:['닭 1축사','Coop 1'] },
+      { id:'cow1',     uKey:'cow1Unlocked',     name:['젖소 1축사','Cow Barn 1'] },
+      { id:'barn2',    uKey:'barn2Unlocked',    name:['돼지 2축사','Pig Barn 2'] },
+      { id:'sheep2',   uKey:'sheep2Unlocked',   name:['양 2축사','Sheep Barn 2'] },
+      { id:'chicken2', uKey:'chicken2Unlocked', name:['닭 2축사','Coop 2'] },
+      { id:'cow2',     uKey:'cow2Unlocked',     name:['젖소 2축사','Cow Barn 2'] }
+    ];
+    const LEGENDARY_SPECIES = [
+      { species:'pig',     variant:'golden',  icon:'👑', sprite:'pig_adult',          name:['황금 돼지','Golden Pig'],       tip:['돼지 축사(2축사+특식 추천)에서 출산','Breed in Pig Barn (Barn 2 + Treats)'] },
+      { species:'sheep',   variant:'candy',   icon:'🍬', sprite:'sheep_candy_fluffy', name:['사탕 양','Candy Sheep'],        tip:['양 축사(2축사+특식 추천)에서 출산','Breed in Sheep Barn (Barn 2 + Treats)'] },
+      { species:'chicken', variant:'phoenix', icon:'🔥', sprite:'chicken_adult',      name:['불사조 닭','Phoenix Hen'],      tip:['닭장 둥지 달걀을 남겨 부화(특식 추천)','Leave Coop eggs to hatch (+ Treats)'] },
+      { species:'cow',     variant:'galaxy',  icon:'🌠', sprite:'cow_adult',          name:['은하 젖소','Galaxy Cow'],       tip:['젖소 축사(2축사+특식 추천)에서 출산','Breed in Cow Barn (Barn 2 + Treats)'] }
+    ];
     const FIREBASE_RTDB_URL = 'https://dodofarm-5d9d3-default-rtdb.asia-southeast1.firebasedatabase.app';
     const PLAYER_ID_KEY = 'dodo_farm_player_id';
     const BGM_PATHS = {
@@ -286,32 +349,32 @@
         { species:'pig', stage:'adult', variant:'pink',    icon:'🐖', name:['분홍 어른 돼지','Pink Pig'],          price:180,  desc:['그냥 진흙(🟤) 생산 · 바로 출산 가능','Plain Mud (🟤) · Ready to breed'] },
         { species:'pig', stage:'baby',  variant:'spotted', icon:'🐷', name:['점박이 아기 돼지','Spotted Piglet'],  price:400,  desc:['반짝이 진흙(✨)을 생산하는 희귀 아기 돼지','Rare · Produces Sparkle Mud (✨)'] },
         { species:'pig', stage:'adult', variant:'spotted', icon:'🐖', name:['점박이 어른 돼지','Spotted Pig'],     price:700,  desc:['반짝이 진흙(✨) 생산 · 높은 납품가','Sparkle Mud (✨) · High value'] },
-        { species:'pig', stage:'baby',  variant:'golden',  icon:'👑', name:['황금 아기 돼지','Golden Piglet'],     price:1400, desc:['황금 진흙(👑)을 생산하는 전설의 아기 돼지','Legendary · Produces Golden Mud (👑)'] },
-        { species:'pig', stage:'adult', variant:'golden',  icon:'👑', name:['황금 어른 돼지','Golden Pig'],        price:2200, desc:['최고 등급! 황금 진흙(👑) 생산','Top tier · Produces Golden Mud (👑)'] }
+        { species:'pig', stage:'baby',  variant:'golden',  icon:'👑', name:['황금 아기 돼지','Golden Piglet'],     price:1400, breedOnly:true, desc:['황금 진흙(👑) 생산 · 농장에서 직접 출산으로만 탄생!','Legendary · Born only via breeding on your farm!'] },
+        { species:'pig', stage:'adult', variant:'golden',  icon:'👑', name:['황금 어른 돼지','Golden Pig'],        price:2200, breedOnly:true, desc:['최고 등급! 황금 아기 돼지를 키워 만나요','Top tier · Raise a farm-born Golden Piglet'] }
       ],
       sheep: [
         { species:'sheep', stage:'baby',  variant:'white',  icon:'🐑', name:['하얀 아기양','White Lamb'],         price:110,  desc:['흰 털(☁️)을 생산하는 포근한 아기양','Produces White Wool (☁️)'] },
         { species:'sheep', stage:'adult', variant:'white',  icon:'🐑', name:['하얀 어른양','White Sheep'],        price:200,  desc:['흰 털(☁️)을 깎을 수 있는 어른양','White Wool (☁️) · Ready to shear'] },
         { species:'sheep', stage:'baby',  variant:'cotton', icon:'🌸', name:['솜사탕 아기양','Cotton Lamb'],      price:440,  desc:['분홍 털(🌸)을 생산하는 파스텔분홍 아기양','Rare · Produces Pink Wool (🌸)'] },
         { species:'sheep', stage:'adult', variant:'cotton', icon:'🌸', name:['솜사탕 어른양','Cotton Sheep'],     price:760,  desc:['분홍 털(🌸) 생산 · 높은 납품가','Pink Wool (🌸) · High value'] },
-        { species:'sheep', stage:'baby',  variant:'candy',  icon:'🍬', name:['사탕 아기양','Candy Lamb'],         price:1500, desc:['연둣빛 결정! 사탕 털(🍬)을 생산하는 아기양','Legendary · Produces Candy Wool (🍬)'] },
-        { species:'sheep', stage:'adult', variant:'candy',  icon:'🍬', name:['사탕 어른양','Candy Sheep'],        price:2400, desc:['최고 등급! 사탕 털(🍬) 생산','Top tier · Produces Candy Wool (🍬)'] }
+        { species:'sheep', stage:'baby',  variant:'candy',  icon:'🍬', name:['사탕 아기양','Candy Lamb'],         price:1500, breedOnly:true, desc:['사탕 털(🍬) 생산 · 농장에서 직접 출산으로만 탄생!','Legendary · Born only via breeding on your farm!'] },
+        { species:'sheep', stage:'adult', variant:'candy',  icon:'🍬', name:['사탕 어른양','Candy Sheep'],        price:2400, breedOnly:true, desc:['최고 등급! 사탕 아기양을 키워 만나요','Top tier · Raise a farm-born Candy Lamb'] }
       ],
       chicken: [
         { species:'chicken', stage:'baby',  variant:'white',   icon:'🐥', name:['흰 병아리','White Chick'],       price:110,  desc:['하얀 리본 태그 · 그냥 알(🥚) 생산','White tag · Produces Plain Eggs (🥚)'] },
         { species:'chicken', stage:'adult', variant:'white',   icon:'🐔', name:['흰 어른닭','White Hen'],         price:200,  desc:['그냥 알(🥚)을 낳아주는 포근한 흰닭','Lays Plain Eggs (🥚)'] },
         { species:'chicken', stage:'baby',  variant:'cloud',   icon:'☁️', name:['구름 병아리','Cloud Chick'],     price:440,  desc:['하늘색 태그 · 파스텔파랑 구름닭으로 성장','Rare · Grows into Cloud Hen'] },
         { species:'chicken', stage:'adult', variant:'cloud',   icon:'☁️', name:['구름 어른닭','Cloud Hen'],       price:760,  desc:['푸른 알(🩵)을 낳는 희귀 구름닭','Lays Blue Eggs (🩵)'] },
-        { species:'chicken', stage:'baby',  variant:'phoenix', icon:'🔥', name:['불사조 병아리','Phoenix Chick'], price:1500, desc:['화염 태그가 반짝이는 전설의 병아리','Legendary · Flame ribbon chick'] },
-        { species:'chicken', stage:'adult', variant:'phoenix', icon:'🔥', name:['불사조 어른닭','Phoenix Hen'],   price:2400, desc:['최고 등급! 불사조 알(🔥)을 낳아요','Top tier · Lays Phoenix Eggs (🔥)'] }
+        { species:'chicken', stage:'baby',  variant:'phoenix', icon:'🔥', name:['불사조 병아리','Phoenix Chick'], price:1500, breedOnly:true, desc:['불사조 알(🔥) · 둥지 달걀 직접 부화로만 탄생!','Legendary · Hatched only from your coop nests!'] },
+        { species:'chicken', stage:'adult', variant:'phoenix', icon:'🔥', name:['불사조 어른닭','Phoenix Hen'],   price:2400, breedOnly:true, desc:['최고 등급! 불사조 병아리를 키워 만나요','Top tier · Raise a hatched Phoenix Chick'] }
       ],
       cow: [
         { species:'cow', stage:'baby',  variant:'classic', icon:'🐮', name:['얼룩 송아지','Classic Calf'],        price:140,  desc:['고소한 일반 우유(🥛)를 생산하는 귀여운 송아지','Produces Fresh Milk (🥛)'] },
         { species:'cow', stage:'adult', variant:'classic', icon:'🐄', name:['얼룩 어른소','Classic Cow'],         price:250,  desc:['일반 우유(🥛)를 짤 수 있는 건강한 얼룩소','Fresh Milk (🥛) · Ready to milk'] },
         { species:'cow', stage:'baby',  variant:'star',    icon:'🌌', name:['별빛 송아지','Starlight Calf'],      price:520,  desc:['보라~푸른빛 글리터가 반짝이는 희귀 송아지','Rare · Shimmering Starlight Calf'] },
         { species:'cow', stage:'adult', variant:'star',    icon:'🌌', name:['별빛 어른소','Starlight Cow'],       price:900,  desc:['별빛 우유(🌌) 생산 · 높은 납품가','Starlight Milk (🌌) · High value'] },
-        { species:'cow', stage:'baby',  variant:'galaxy',  icon:'🌠', name:['은하 송아지','Galaxy Calf'],         price:1800, desc:['밤하늘 은하수 무늬가 빛나는 전설의 송아지','Legendary · Starry Galaxy Calf'] },
-        { species:'cow', stage:'adult', variant:'galaxy',  icon:'🌠', name:['은하 어른소','Galaxy Cow'],          price:2800, desc:['최고 등급! 은하 우유(🌠) 생산','Top tier · Produces Galaxy Milk (🌠)'] }
+        { species:'cow', stage:'baby',  variant:'galaxy',  icon:'🌠', name:['은하 송아지','Galaxy Calf'],         price:1800, breedOnly:true, desc:['은하 우유(🌠) 생산 · 농장에서 직접 출산으로만 탄생!','Legendary · Born only via breeding on your farm!'] },
+        { species:'cow', stage:'adult', variant:'galaxy',  icon:'🌠', name:['은하 어른소','Galaxy Cow'],          price:2800, breedOnly:true, desc:['최고 등급! 은하 송아지를 키워 만나요','Top tier · Raise a farm-born Galaxy Calf'] }
       ]
     };
 
@@ -588,21 +651,40 @@
 
     function triggerNextDayFromNight() {
       if (state.phase !== 'night') return;
-      const summary = { completedDay: state.day, growthLogs: [], grownAdults: [], newborns: [], hatchedChicks: [], festivalTriggered: false };
+      const summary = { completedDay: state.day, growthLogs: [], grownAdults: [], newborns: [], hatchedChicks: [], newLegendaries: [], festivalTriggered: false };
+      const ch3Active = areAll8BarnsUnlocked();
       getUnlockedBarnKeys().forEach(k => {
         const b = state.barns[k], isSheep = isSheepBarn(k), isChicken = isChickenBarn(k), isCow = isCowBarn(k), isT2 = isTier2Barn(k);
         b.turnCompleted = false; b.troughFood = 0;
         if (isChicken && b.nests) {
-          const hasBuff = b.animals.some(a => a.treatBuff), chance = hasBuff ? 0.65 : 0.45;
+          const hasBuff = b.animals.some(a => a.treatBuff), chance = (hasBuff ? 0.65 : 0.45) + (ch3Active ? 0.08 : 0);
           for (let i = 0; i < b.nests.length; i++) {
             const egg = b.nests[i];
             if (egg && b.animals.length < 5 && Math.random() < chance) {
               let v = egg.variant || 'white';
-              const mutChance = (hasBuff ? 0.35 : 0) + (isT2 ? 0.10 : 0);
-              if (v === 'white' && mutChance > 0 && Math.random() < mutChance) v = Math.random() < 0.35 ? 'phoenix' : 'cloud';
+              const needLegend = !state.story.legendariesBred.chicken;
+              const pityHit = needLegend && (state.story.breedPity.chicken || 0) >= 4;
+              if (pityHit) {
+                v = 'phoenix';
+              } else {
+                const mutChance = (hasBuff ? 0.35 : 0) + (isT2 ? 0.12 : 0) + (ch3Active ? 0.14 : 0);
+                if (v === 'white' && mutChance > 0 && Math.random() < mutChance) v = Math.random() < (ch3Active ? 0.46 : 0.35) ? 'phoenix' : 'cloud';
+                else if (v === 'cloud' && (hasBuff || isT2 || ch3Active) && Math.random() < (0.22 + (hasBuff ? 0.2 : 0) + (ch3Active ? 0.12 : 0))) v = 'phoenix';
+              }
               const chick = createAnimal('chicken', 'baby', v, false);
               b.animals.push(chick); b.nests[i] = null;
-              summary.hatchedChicks.push({ name: getAnimalName(chick), variant: v });
+              let isNewLegend = false;
+              if (v === 'phoenix') {
+                if (!state.story.legendariesBred.chicken) {
+                  state.story.legendariesBred.chicken = true;
+                  isNewLegend = true;
+                  summary.newLegendaries.push({ species:'chicken', icon:'🔥', name: getAnimalName(chick) });
+                }
+                state.story.breedPity.chicken = 0;
+              } else if (needLegend) {
+                state.story.breedPity.chicken = (state.story.breedPity.chicken || 0) + ((hasBuff && isT2) ? 2 : 1);
+              }
+              summary.hatchedChicks.push({ name: getAnimalName(chick), variant: v, isNewLegend });
             }
           }
           if (summary.hatchedChicks.length) b.animals.forEach(a => { a.treatBuff = false; });
@@ -627,22 +709,41 @@
         });
         if (isChicken) layCoopEggs(b, isT2);
         else {
+          const sp = isSheep ? 'sheep' : (isCow ? 'cow' : 'pig');
           const happy = b.animals.filter(a => a.stage === 'adult' && a.happiness >= 75);
-          if (happy.length >= 2 && b.animals.length < 5 && Math.random() < 0.35) {
+          const birthChance = ch3Active ? 0.45 : 0.35;
+          if (happy.length >= 2 && b.animals.length < 5 && Math.random() < birthChance) {
             const hasBuff = b.animals.some(a => a.treatBuff), roll = Math.random();
-            const topC = (isT2 ? 0.15 : 0.10) + (hasBuff ? 0.18 : 0), rareC = (isT2 ? 0.33 : 0.25) + (hasBuff ? 0.18 : 0);
+            const needLegend = !state.story.legendariesBred[sp];
+            const pityHit = needLegend && (state.story.breedPity[sp] || 0) >= 4;
+            const topC = (isT2 ? 0.16 : 0.10) + (hasBuff ? 0.18 : 0) + (ch3Active ? 0.12 : 0);
+            const rareC = (isT2 ? 0.33 : 0.25) + (hasBuff ? 0.18 : 0);
+            const legendV = isSheep ? 'candy' : (isCow ? 'galaxy' : 'golden');
             let v = isSheep ? 'white' : (isCow ? 'classic' : 'pink');
-            if (roll < topC) v = isSheep ? 'candy' : (isCow ? 'galaxy' : 'golden');
+            if (pityHit || roll < topC) v = legendV;
             else if (roll < topC + rareC) v = isSheep ? 'cotton' : (isCow ? 'star' : 'spotted');
-            const baby = createAnimal(isSheep ? 'sheep' : (isCow ? 'cow' : 'pig'), 'baby', v, false);
+            const baby = createAnimal(sp, 'baby', v, false);
             b.animals.push(baby); b.animals.forEach(a => { a.treatBuff = false; });
-            summary.newborns.push({ name: getAnimalName(baby), species: baby.species, variant: v });
+            let isNewLegend = false;
+            if (v === legendV) {
+              if (!state.story.legendariesBred[sp]) {
+                state.story.legendariesBred[sp] = true;
+                isNewLegend = true;
+                const meta = LEGENDARY_SPECIES.find(x => x.species === sp);
+                summary.newLegendaries.push({ species: sp, icon: meta?.icon || '👑', name: getAnimalName(baby) });
+              }
+              state.story.breedPity[sp] = 0;
+            } else if (needLegend) {
+              state.story.breedPity[sp] = (state.story.breedPity[sp] || 0) + ((hasBuff && isT2) ? 2 : 1);
+            }
+            summary.newborns.push({ name: getAnimalName(baby), species: baby.species, variant: v, isNewLegend });
           }
         }
         guaranteeFreshBarnTasks(k);
       });
       state.day += 1; state.phase = 'day';
       if (state.day % 3 === 0 && !state.requests.some(r => r.isFestival)) { state.requests[0] = generateSupplyRequest(true); summary.festivalTriggered = true; }
+      if (summary.newLegendaries.length) sfxFanfare();
       saveGame(); openDaySummaryModal(summary);
     }
 
@@ -874,13 +975,45 @@
       return base;
     }
 
-    function createInitialState() {
+    function createDefaultStory(isNewGame = true) {
+      return {
+        introSeen: !isNewGame,
+        ch1Shown: false,
+        ch2Shown: false,
+        festivalSeen: false,
+        completedDay: null,
+        completedAt: null,
+        legendariesBred: { pig:false, sheep:false, chicken:false, cow:false },
+        breedPity: { pig:0, sheep:0, chicken:0, cow:0 }
+      };
+    }
+
+    const isBarnUnlockedById = id => {
+      const item = BARN_UNLOCK_ORDER.find(x => x.id === id);
+      return !item || !item.uKey || Boolean(state?.upgrades?.[item.uKey]);
+    };
+    const getBarnPrereq = id => {
+      const idx = BARN_UNLOCK_ORDER.findIndex(x => x.id === id);
+      if (idx <= 0) return null;
+      const prev = BARN_UNLOCK_ORDER[idx - 1];
+      return isBarnUnlockedById(prev.id) ? null : prev;
+    };
+    const getNextLockedBarn = () => BARN_UNLOCK_ORDER.find(x => x.uKey && !state?.upgrades?.[x.uKey]) || null;
+    const areAllTier1BarnsUnlocked = () => Boolean(state?.upgrades?.sheep1Unlocked && state?.upgrades?.chicken1Unlocked && state?.upgrades?.cow1Unlocked);
+    const areAll8BarnsUnlocked = () => BARN_UNLOCK_ORDER.every(x => !x.uKey || state?.upgrades?.[x.uKey]);
+    const getTier1UnlockCount = () => 1 + (state?.upgrades?.sheep1Unlocked ? 1 : 0) + (state?.upgrades?.chicken1Unlocked ? 1 : 0) + (state?.upgrades?.cow1Unlocked ? 1 : 0);
+    const getTotalBarnUnlockCount = () => BARN_UNLOCK_ORDER.filter(x => !x.uKey || state?.upgrades?.[x.uKey]).length;
+    const getLegendaryBredCount = () => LEGENDARY_SPECIES.filter(x => state?.story?.legendariesBred?.[x.species]).length;
+    const isFestivalReady = () => areAll8BarnsUnlocked() && getLegendaryBredCount() >= 4;
+
+    function createInitialState(isNewGame = true) {
       const geo = getBarnGeo('barn1'), p = pickValidPos('barn1', geo), barns = {};
       ALL_BARN_KEYS.forEach(k => { barns[k] = createEmptyBarn(k); });
       state = {
         playerId: getOrCreatePlayerId(),
         lang: 'ko', farmName: 'Dodo Farm', day: 1, phase: 'day', coins: 60, inventory: createEmptyInventory(), fame: 20, treats: 2, devMode: false,
         bgmOn, sfxOn: soundOn,
+        story: createDefaultStory(isNewGame),
         upgrades: { rainbowSponge:false, powerShower:false, goldenBroom:false, goldenShears:false, goldenBasket:false, bigBrush:false, goldenBucket:false, barn2Unlocked:false, sheep1Unlocked:false, sheep2Unlocked:false, chicken1Unlocked:false, chicken2Unlocked:false, cow1Unlocked:false, cow2Unlocked:false },
         barns, requests: [], lastSavedAt: Date.now()
       };
@@ -937,6 +1070,23 @@
           a.messSpots = a.species === 'chicken' ? [] : generateMessSpots(a.cleanliness);
         });
       });
+      const hadStory = Boolean(p.story && typeof p.story === 'object');
+      const defStory = createDefaultStory(false);
+      p.story = {
+        ...defStory,
+        ...(hadStory ? p.story : {}),
+        legendariesBred: { ...defStory.legendariesBred, ...(p.story?.legendariesBred || {}) },
+        breedPity: { ...defStory.breedPity, ...(p.story?.breedPity || {}) }
+      };
+      if (!hadStory) {
+        p.story.introSeen = true;
+        p.story.ch1Shown = Boolean(p.upgrades.sheep1Unlocked && p.upgrades.chicken1Unlocked && p.upgrades.cow1Unlocked);
+        p.story.ch2Shown = BARN_UNLOCK_ORDER.every(x => !x.uKey || p.upgrades[x.uKey]);
+        ALL_BARN_KEYS.forEach(k => (p.barns[k]?.animals || []).forEach(a => {
+          const lm = LEGENDARY_SPECIES.find(x => x.species === a.species && x.variant === a.variant);
+          if (lm) p.story.legendariesBred[lm.species] = true;
+        }));
+      }
       state = p;
       p.requests = (Array.isArray(p.requests) && p.requests.length ? p.requests : [null,null,null]).map(r => {
         if (!r || r.type !== 'supply' || !BYPRODUCT_META[r.itemId]) return generateSupplyRequest();
@@ -961,7 +1111,7 @@
           if (parsed?.barns?.barn1 && parsed.day) { state = normalizeLoadedState(parsed); clampEntitiesToBounds(); saveGame(); return; }
         }
       } catch (e) {}
-      createInitialState(); saveGame();
+      createInitialState(true); saveGame();
     }
 
     function clampEntitiesToBounds() {
@@ -1005,6 +1155,14 @@
     const sfxSweep = () => playTone(210, 130, 0.07, 'sawtooth', 0.04);
     const sfxChime = () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => playTone(f, f, 0.2, 'triangle', 0.1), i * 75));
     const sfxLullaby = () => [523.25, 440, 392, 329.63].forEach((f, i) => setTimeout(() => playTone(f, f, 0.35, 'sine', 0.08), i * 190));
+    const sfxPhoneRing = () => {
+      [0, 110, 220, 330, 720, 830, 940, 1050].forEach(ms => setTimeout(() => { playTone(880, 920, 0.08, 'sine', 0.075); playTone(1180, 1220, 0.08, 'triangle', 0.045); }, ms));
+    };
+    const sfxFirework = () => {
+      playTone(300, 960, 0.16, 'sine', 0.06);
+      setTimeout(() => { playTone(520, 140, 0.22, 'sawtooth', 0.055); playTone(780, 260, 0.2, 'triangle', 0.06); }, 150);
+    };
+    const sfxFanfare = () => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => setTimeout(() => playTone(f, f, i === 4 ? 0.42 : 0.18, 'triangle', 0.1), i * 95));
 
     // Scene-based BGM Manager (Main Map vs All Barns)
     const bgmTracks = {
@@ -1030,7 +1188,8 @@
 
     function syncBgmForScene(scene = currentScene, fromGesture = false) {
       const targetKey = scene === 'map' ? 'map' : 'barn';
-      if (!bgmOn) {
+      const inQuietIntro = typeof storyState !== 'undefined' && storyState.active && storyState.eventId === 'intro' && storyState.slides[storyState.idx]?.scene !== 'arrival';
+      if (!bgmOn || inQuietIntro) {
         stopAllBgm(false);
         currentBgmKey = targetKey;
         return;
@@ -1181,6 +1340,21 @@
       }
       const rx = lay.rank.cx - lay.rank.w/2, ry = lay.rank.cy - lay.rank.h/2;
       px(rx+2, ry+9, lay.rank.w-4, 9, '#4a2416'); px(rx+3, ry+10, lay.rank.w-6, 7, '#c7bfb8'); px(lay.rank.cx-4, ry+1, 8, 7, '#ffd166');
+      if (state?.story?.festivalSeen) {
+        const flagCols = ['#ff6b8b', '#ffd166', '#6ec6ff', '#84c76b', '#c77dff'];
+        for (let fx = 10; fx < W - 12; fx += 9) {
+          const drop = Math.round(Math.sin(fx * 0.12 + t * 2) * 1);
+          px(fx, 13 + drop, 5, 1, '#4a2416');
+          px(fx + 1, 14 + drop, 3, 3, flagCols[Math.floor(fx / 9) % flagCols.length]);
+          px(fx + 2, 17 + drop, 1, 1, flagCols[Math.floor(fx / 9) % flagCols.length]);
+        }
+        const mx = Math.round(midX - 7), my = Math.round((lay.pigWing.cy + lay.shop.cy) * 0.5 - 6);
+        px(mx, my + 8, 14, 5, '#4a2416'); px(mx + 1, my + 9, 12, 3, '#e8dcc8');
+        px(mx + 2, my + 6, 10, 3, '#c99255');
+        px(mx + 4, my + 1, 6, 5, '#ffd166'); px(mx + 5, my, 4, 2, '#fff5b8');
+        px(mx + 3, my + 2, 1, 2, '#f4a236'); px(mx + 10, my + 2, 1, 2, '#f4a236');
+        if (Math.sin(t * 5) > 0.2) px(mx + 6, my - 2, 2, 2, '#fffbe6');
+      }
       drawPhaseTint();
     }
 
@@ -1713,7 +1887,7 @@
       document.documentElement.lang = isEn() ? 'en' : 'ko';
       const fName = state?.farmName || 'Dodo Farm';
       document.getElementById('farmSignText').textContent = fName;
-      document.title = `${fName} - Dodo Farm v2.6.1`;
+      document.title = `${fName} - Dodo Farm v2.7`;
       document.getElementById('btnBackMap').textContent = L('🗺️ 맵','🗺️ Map');
       document.getElementById('hudStorageLabel').textContent = L('🎒 창고','🎒 Bag');
       document.getElementById('storageTitle').textContent = L('🎒 농장 부산물 창고 (12종)','🎒 Farm Storage (12 Items)');
@@ -1721,6 +1895,9 @@
       document.getElementById('btnSleep').textContent = L('🌙 불 끄기','🌙 Sleep');
       document.getElementById('btnNextDay').textContent = L('☀️ 다음 날','☀️ Next Day');
       document.getElementById('btnLang').textContent = isEn() ? '🌐 한' : '🌐 EN';
+      document.getElementById('storyLangBtn').textContent = isEn() ? '🌐 한' : '🌐 EN';
+      document.getElementById('storySkipBtn').textContent = L('건너뛰기 ⏭️','Skip ⏭️');
+      document.getElementById('festivalTriggerLabel').textContent = L('대축제 열기!','Open Festival!');
       document.getElementById('nightBanner').textContent = L('🌙 동물들이 코 자고 있어요 · 상단 [☀️ 다음 날]로 아침을 맞아요','🌙 Animals are sleeping · Tap [☀️ Next Day] above');
       document.getElementById('hudOtherPendingBtn').textContent = L('🏡 다른 축사 남음!','🏡 Other barns!');
       document.getElementById('inspectHint').textContent = L('🔍 동물을 톡 눌러 상태를 확인하세요','🔍 Tap an animal to inspect');
@@ -1737,6 +1914,7 @@
       document.getElementById('plaqueRank').textContent = L('🏆 랭킹','🏆 Rank');
       if (currentScene !== 'map') document.getElementById('hudTitle').textContent = tx(BARN_CONFIG[currentScene].title);
       updateAudioButtons(); updateHUD(); updateAnimalCard();
+      if (typeof renderStorySlide === 'function' && storyState.active) renderStorySlide();
     }
 
     function toggleStorageDropdown(force) {
@@ -1844,6 +2022,25 @@
       });
       document.getElementById('plaqueBoard').innerHTML = `${L('📋 의뢰','📋 Orders')} <span class="inline-block rounded-full bg-[#ff5c77] text-white text-[9px] px-1 ml-0.5">${state.requests.length}</span>`;
       document.getElementById('dockOrderBadge').textContent = state.requests.length;
+
+      const jLabel = document.getElementById('storyJournalLabel');
+      const fBtn = document.getElementById('btnFestivalTrigger');
+      if (jLabel && state?.story) {
+        if (state.story.festivalSeen) {
+          jLabel.textContent = L('👑 무한 모드','👑 Endless');
+        } else if (isFestivalReady()) {
+          jLabel.textContent = L('✨ 축제 준비 완료','✨ Ready!');
+        } else if (!areAllTier1BarnsUnlocked()) {
+          jLabel.textContent = L(`목표 1/3 · ${getTier1UnlockCount()}/4`,`Ch.1 · ${getTier1UnlockCount()}/4`);
+        } else if (!areAll8BarnsUnlocked()) {
+          jLabel.textContent = L(`목표 2/3 · ${getTotalBarnUnlockCount()}/8`,`Ch.2 · ${getTotalBarnUnlockCount()}/8`);
+        } else {
+          jLabel.textContent = L(`전설 ${getLegendaryBredCount()}/4`,`Legend ${getLegendaryBredCount()}/4`);
+        }
+      }
+      if (fBtn && state?.story) {
+        fBtn.classList.toggle('hidden', !(isFestivalReady() && !state.story.festivalSeen));
+      }
     }
 
     function enterScene(scene) {
@@ -1875,7 +2072,12 @@
     function openWingModal(wingKey) {
       const w = WING_CONFIG[wingKey];
       if (w.unlockKey && !state.upgrades[w.unlockKey]) {
-        openModal(tx(w.title), `<div class="cream-pill rounded-xl p-3 text-center space-y-2"><div class="text-2xl">${w.icon}</div><div class="font-bold text-sm text-[#4a2416]">${tx(w.lockName)} (${L('미해금','Locked')})</div><p class="text-[11px] text-[#6e4a35]">${L(`상점에서 <b>${w.lockPrice}🪙</b>로 해금하면`,`Unlock for <b>${w.lockPrice}🪙</b> in Shop:`)} ${tx(w.lockDesc)}</p><button onclick="openShopModal('tools')" class="wood-btn wood-btn-green rounded-lg px-4 py-1.5 text-xs font-bold">${L('🏪 상점에서 해금하기','🏪 Go to Shop')}</button></div>`);
+        const barn1Id = w.barns[0];
+        const prereq = getBarnPrereq(barn1Id);
+        const lockNote = prereq
+          ? `<div class="rounded-lg bg-[#fff0d9] border border-[#d49617] px-2.5 py-1.5 text-[11px] font-bold text-[#9c5a11]">🔒 ${L(`먼저 <b>${tx(prereq.name)}</b>를 해금해야 열 수 있어요!`,`Unlock <b>${tx(prereq.name)}</b> first!`)}</div>`
+          : `<p class="text-[11px] text-[#6e4a35]">${L(`상점에서 <b>${w.lockPrice}🪙</b>로 해금하면`,`Unlock for <b>${w.lockPrice}🪙</b> in Shop:`)} ${tx(w.lockDesc)}</p>`;
+        openModal(tx(w.title), `<div class="cream-pill rounded-xl p-3 text-center space-y-2"><div class="text-2xl">${w.icon}</div><div class="font-bold text-sm text-[#4a2416]">${tx(w.lockName)} (${L('미해금','Locked')})</div>${lockNote}<button onclick="openShopModal('tools')" class="wood-btn wood-btn-green rounded-lg px-4 py-1.5 text-xs font-bold">${L('🏪 상점 보러가기','🏪 Go to Shop')}</button></div>`);
         return;
       }
       const unlocked = getWingUnlockedBarns(wingKey);
@@ -1887,7 +2089,11 @@
         return `<div class="cream-pill rounded-xl p-2.5 flex items-center justify-between gap-2"><div><div class="font-bold text-sm">${cfg.icon} ${tx(cfg.listName)} ${hTag}</div><div class="text-[11px] text-[#6e4a35] mt-0.5">${tx(w.unit)} ${b.animals.length}/5${extra} · ${st}</div></div><button onclick="enterFromModal('${k}')" class="wood-btn wood-btn-green rounded-lg px-3 py-1.5 text-xs font-bold shrink-0">${L('입장','Enter')}</button></div>`;
       }).join('');
       if (w.lockedBarn && !state.upgrades[w.lockedBarn.key + 'Unlocked']) {
-        html += `<div class="cream-pill rounded-xl p-2.5 flex items-center justify-between gap-2 opacity-90"><div><div class="font-bold text-xs text-[#7a5f50]">🔒 ${tx(w.lockedBarn.name)}</div><div class="text-[10px] text-[#7a5f50]">${L(`상점에서 ${w.lockedBarn.price.toLocaleString()}🪙로 증축할 수 있어요!`,`Expand in Shop for ${w.lockedBarn.price.toLocaleString()}🪙!`)}</div></div><button onclick="openShopModal('tools')" class="wood-btn rounded-lg px-2.5 py-1 text-[11px] font-bold shrink-0">${L('상점','Shop')}</button></div>`;
+        const prereq2 = getBarnPrereq(w.lockedBarn.key);
+        const subText = prereq2
+          ? L(`🔒 ${tx(prereq2.name)} 해금 후 증축 가능`,`🔒 Unlock ${tx(prereq2.name)} first`)
+          : L(`상점에서 ${w.lockedBarn.price.toLocaleString()}🪙로 증축할 수 있어요!`,`Expand in Shop for ${w.lockedBarn.price.toLocaleString()}🪙!`);
+        html += `<div class="cream-pill rounded-xl p-2.5 flex items-center justify-between gap-2 opacity-90"><div><div class="font-bold text-xs text-[#7a5f50]">🔒 ${tx(w.lockedBarn.name)}</div><div class="text-[10px] text-[#7a5f50]">${subText}</div></div><button onclick="openShopModal('tools')" class="wood-btn rounded-lg px-2.5 py-1 text-[11px] font-bold shrink-0">${L('상점','Shop')}</button></div>`;
       }
       openModal(tx(w.title), html);
     }
@@ -1904,13 +2110,21 @@
 
     function openDaySummaryModal(s) {
       let html = `<div class="cream-pill rounded-xl p-2.5 text-center font-bold text-sm text-[#7a442a]">${L(`Day ${s.completedDay} 하루 정산 리포트 🌅`,`Day ${s.completedDay} Daily Report 🌅`)}</div>`;
-      if (s.growthLogs.length) html += `<div class="cream-pill rounded-xl p-2.5 space-y-1"><div class="font-bold text-xs text-[#4a2416]">${L('🌱 아기 동물 성장','🌱 Baby Growth')}</div>${s.growthLogs.map(g => g.halted ? `<div class="text-[11px] text-[#c24136]">• ${g.name}: ${L('배고프거나 더러워 성장이 멈췄어요 😢','Growth paused (hungry/dirty) 😢')}</div>` : `<div class="text-[11px] ${g.bonus?'text-[#2f7a24] font-bold':'text-[#593224]'}">• ${g.name}: +${g.gain}% ${g.bonus?L('✨컨디션 최고 보너스!','✨Top condition bonus!'):L('쑥쑥 자랐어요!','Growing well!')}</div>`).join('')}</div>`;
-      if (s.grownAdults.length) html += `<div class="festival-card rounded-xl p-2.5 text-xs font-bold text-[#8a5200]">🎉 ${L('어른으로 성장:','Grew into Adults:')} ${s.grownAdults.join(', ')}</div>`;
-      if (s.newborns.length) html += `<div class="festival-card rounded-xl p-2.5 text-xs font-bold text-[#c24136]">👶 ${L('새 아기 탄생!','New Babies!')} ${s.newborns.map(n => `${n.species==='sheep'?'🐑':(n.species==='cow'?'🐄':'🐷')} ${n.name}`).join(', ')}</div>`;
-      if (s.hatchedChicks.length) html += `<div class="festival-card rounded-xl p-2.5 text-xs font-bold text-[#b86b24]">🐣 ${L('둥지 달걀 부화!','Eggs Hatched!')} ${s.hatchedChicks.map(c => c.name).join(', ')}</div>`;
+      if (s.newLegendaries?.length) {
+        const lCount = getLegendaryBredCount();
+        html += `<div class="festival-card rounded-xl p-3 text-center space-y-1"><div class="font-title text-sm text-[#b85a00]">✨ ${L('전설의 가축 직접 번식 성공!','Farm-Born Legendary Arrived!')} ✨</div><div class="text-xs font-bold text-[#4a2416]">${s.newLegendaries.map(x => `${x.icon} ${escHtml(x.name)}`).join(' · ')}</div><div class="text-[11px] font-bold text-[#8a5200]">${L(`전설 도감 등록 완료! (${lCount}/4)`,`Recorded in Legendary Journal! (${lCount}/4)`)}</div></div>`;
+      }
+      if (s.growthLogs.length) html += `<div class="cream-pill rounded-xl p-2.5 space-y-1"><div class="font-bold text-xs text-[#4a2416]">${L('🌱 아기 동물 성장','🌱 Baby Growth')}</div>${s.growthLogs.map(g => g.halted ? `<div class="text-[11px] text-[#c24136]">• ${escHtml(g.name)}: ${L('배고프거나 더러워 성장이 멈췄어요 😢','Growth paused (hungry/dirty) 😢')}</div>` : `<div class="text-[11px] ${g.bonus?'text-[#2f7a24] font-bold':'text-[#593224]'}">• ${escHtml(g.name)}: +${g.gain}% ${g.bonus?L('✨컨디션 최고 보너스!','✨Top condition bonus!'):L('쑥쑥 자랐어요!','Growing well!')}</div>`).join('')}</div>`;
+      if (s.grownAdults.length) html += `<div class="festival-card rounded-xl p-2.5 text-xs font-bold text-[#8a5200]">🎉 ${L('어른으로 성장:','Grew into Adults:')} ${s.grownAdults.map(escHtml).join(', ')}</div>`;
+      if (s.newborns.length) html += `<div class="festival-card rounded-xl p-2.5 text-xs font-bold text-[#c24136]">👶 ${L('새 아기 탄생!','New Babies!')} ${s.newborns.map(n => `${n.species==='sheep'?'🐑':(n.species==='cow'?'🐄':'🐷')} ${escHtml(n.name)}${n.isNewLegend?' ✨':''}`).join(', ')}</div>`;
+      if (s.hatchedChicks.length) html += `<div class="festival-card rounded-xl p-2.5 text-xs font-bold text-[#b86b24]">🐣 ${L('둥지 달걀 부화!','Eggs Hatched!')} ${s.hatchedChicks.map(c => `${escHtml(c.name)}${c.isNewLegend?' ✨':''}`).join(', ')}</div>`;
       if (s.festivalTriggered) html += `<div class="festival-card rounded-xl p-2.5 text-xs font-bold text-[#b87300]">⭐ ${L('마을 축제 특별 납품 의뢰(보상 2배!)가 도착했어요!','Town Festival 2x Order has arrived!')}</div>`;
+      if (isFestivalReady() && !state.story.festivalSeen) {
+        html += `<div class="festival-card rounded-xl p-2.5 text-center space-y-1.5"><div class="font-title text-sm text-[#c24136]">🎪 ${L('전설의 네 동물이 모두 모였어요!','All 4 Legendaries Are Here!')}</div><div class="text-[11px] font-bold text-[#593224]">${L('이제 도도팜 대축제를 열 수 있어요!','You can now host the Grand Festival!')}</div><button id="btnStartFestivalFromSummary" type="button" class="festival-ready-btn w-full rounded-xl py-2 font-title text-sm font-bold">🎪 ${L('지금 대축제 열기!','Open Grand Festival!')}</button></div>`;
+      }
       html += `<button id="btnStartNewDay" type="button" class="wood-btn wood-btn-green w-full rounded-xl py-2.5 font-title text-base mt-1">☀️ ${L(`Day ${state.day} 아침 시작하기!`,`Start Day ${state.day}!`)}</button>`;
       openModal(`🌙 Day ${s.completedDay} ${L('하루 정산','Summary')}`, html, true);
+      document.getElementById('btnStartFestivalFromSummary')?.addEventListener('click', () => { closeModal(); enterScene('map'); startStoryEvent('festival'); });
       document.getElementById('btnStartNewDay').addEventListener('click', () => { closeModal(); sfxChime(); updateHUD(); spawnPopup(`☀️ Day ${state.day} ${L('상쾌한 아침이에요!','Good morning!')}`, 50, 22); });
     }
 
@@ -1935,15 +2149,16 @@
       const tabs = `<div class="grid grid-cols-3 gap-1.5 mb-2">${[['tools',L('🛠️ 도구·증축','🛠️ Tools')],['livestock',L('🐷 가축 시장','🐷 Animals')],['helpers',L('👷 도우미','👷 Helpers')]].map(([t,l])=>`<button onclick="openShopModal('${t}')" class="wood-btn ${shopTab===t?'active-tool':''} rounded-lg py-1.5 text-[11px] font-bold">${l}</button>`).join('')}</div>`;
       let body = '';
       if (shopTab === 'tools') {
+        const nextBarn = getNextLockedBarn();
         const items = [
-          { id:'treat',    icon:'🍓', name:['특식 딸기 (3개)','Berry Treats (x3)'],        desc:['행복·성장 UP + 희귀 아기/부화 확률 상승','Boosts mood, growth & rare odds'], price:60, owned:false },
-          { id:'sheep1',   icon:'🐑', name:['양 1축사 (포근 초원)','Sheep Barn 1 (Meadow)'],desc:['새 축사 해금 + 하얀 어른양 1 · 아기양 1 지급!','Unlock + 1 White Adult & 1 Lamb'], price:400, owned:state.upgrades.sheep1Unlocked },
-          { id:'chicken1', icon:'🐔', name:['닭 1축사 (햇살 닭장)','Coop 1 (Sunny)'],       desc:['새 축사 해금 + 흰 어른닭 1 · 흰 병아리 1 지급!','Unlock + 1 White Hen & 1 Chick'], price:750, owned:state.upgrades.chicken1Unlocked },
-          { id:'cow1',     icon:'🐄', name:['젖소 1축사 (별빛 목장)','Cow Barn 1 (Star)'],  desc:['새 축사 해금 + 얼룩 어른소 1 · 송아지 1 지급!','Unlock + 1 Classic Cow & 1 Calf'], price:1200, owned:state.upgrades.cow1Unlocked },
-          { id:'barn2',    icon:'♨️', name:['돼지 2축사 (온천 스파)','Pig Barn 2 (Spa)'],   desc:['테마 증축 + 분홍 어른·아기 각 1 + 희귀 출산 소폭 UP','Hot Spring theme + 2 Pink Pigs + rare odds+'], price:2200, owned:state.upgrades.barn2Unlocked },
-          { id:'sheep2',   icon:'🍬', name:['양 2축사 (달콤 설탕숲)','Sheep Barn 2 (Sugar)'],desc:['테마 증축 + 하얀 어른·아기 각 1 + 희귀 출산 소폭 UP','Sugar Forest theme + 2 White Sheep + rare odds+'], price:3000, owned:state.upgrades.sheep2Unlocked },
-          { id:'chicken2', icon:'☁️', name:['닭 2축사 (하늘 구름 정원)','Coop 2 (Cloud)'],  desc:['테마 증축 + 흰 어른·병아리 각 1 + 희귀 변이 소폭 UP','Cloud Garden theme + 2 White Hens + rare odds+'], price:3800, owned:state.upgrades.chicken2Unlocked },
-          { id:'cow2',     icon:'🌌', name:['젖소 2축사 (은하수 천문대)','Cow Barn 2 (Galaxy)'],desc:['테마 증축 + 얼룩 어른·송아지 각 1 + 희귀 출산 소폭 UP','Observatory theme + 2 Classic Cows + rare odds+'], price:4800, owned:state.upgrades.cow2Unlocked },
+          { id:'treat',    icon:'🍓', name:['특식 딸기 (3개)','Berry Treats (x3)'],        desc:['행복·성장 UP + 희귀/전설 출산·부화 확률 상승','Boosts mood, growth & rare/legendary odds'], price:60, owned:false },
+          { id:'sheep1',   barn:true, icon:'🐑', name:['양 1축사 (포근 초원)','Sheep Barn 1 (Meadow)'],desc:['새 축사 해금 + 하얀 어른양 1 · 아기양 1 지급!','Unlock + 1 White Adult & 1 Lamb'], price:400, owned:state.upgrades.sheep1Unlocked },
+          { id:'chicken1', barn:true, icon:'🐔', name:['닭 1축사 (햇살 닭장)','Coop 1 (Sunny)'],       desc:['새 축사 해금 + 흰 어른닭 1 · 흰 병아리 1 지급!','Unlock + 1 White Hen & 1 Chick'], price:750, owned:state.upgrades.chicken1Unlocked },
+          { id:'cow1',     barn:true, icon:'🐄', name:['젖소 1축사 (별빛 목장)','Cow Barn 1 (Star)'],  desc:['새 축사 해금 + 얼룩 어른소 1 · 송아지 1 지급!','Unlock + 1 Classic Cow & 1 Calf'], price:1200, owned:state.upgrades.cow1Unlocked },
+          { id:'barn2',    barn:true, icon:'♨️', name:['돼지 2축사 (온천 스파)','Pig Barn 2 (Spa)'],   desc:['테마 증축 + 분홍 어른·아기 각 1 + 희귀·전설 출산 UP','Hot Spring theme + 2 Pink Pigs + rare odds+'], price:2200, owned:state.upgrades.barn2Unlocked },
+          { id:'sheep2',   barn:true, icon:'🍬', name:['양 2축사 (달콤 설탕숲)','Sheep Barn 2 (Sugar)'],desc:['테마 증축 + 하얀 어른·아기 각 1 + 희귀·전설 출산 UP','Sugar Forest theme + 2 White Sheep + rare odds+'], price:3000, owned:state.upgrades.sheep2Unlocked },
+          { id:'chicken2', barn:true, icon:'☁️', name:['닭 2축사 (하늘 구름 정원)','Coop 2 (Cloud)'],  desc:['테마 증축 + 흰 어른·병아리 각 1 + 희귀·전설 변이 UP','Cloud Garden theme + 2 White Hens + rare odds+'], price:3800, owned:state.upgrades.chicken2Unlocked },
+          { id:'cow2',     barn:true, icon:'🌌', name:['젖소 2축사 (은하수 천문대)','Cow Barn 2 (Galaxy)'],desc:['테마 증축 + 얼룩 어른·송아지 각 1 + 희귀·전설 출산 UP','Observatory theme + 2 Classic Cows + rare odds+'], price:4800, owned:state.upgrades.cow2Unlocked },
           { id:'rainbowSponge', icon:'🌈', name:['무지개 스펀지','Rainbow Sponge'], desc:['거품 속도 2배 + 파스텔 무지개 거품','2x scrub speed + pastel bubbles'], price:220, owned:state.upgrades.rainbowSponge },
           { id:'goldenBroom',   icon:'✨', name:['황금 빗자루','Golden Broom'],     desc:['바닥 청소 코인 보상 2배','2x coins from cleaning'], price:260, owned:state.upgrades.goldenBroom },
           { id:'powerShower',   icon:'🚿', name:['파워 샤워기','Power Shower'],     desc:['넓은 물줄기 + 진흙 보너스 확률','Wider spray + bonus mud chance'], price:380, owned:state.upgrades.powerShower },
@@ -1952,11 +2167,26 @@
           { id:'bigBrush',      icon:'🪥', name:['명품 큰 솔','Deluxe Brush'],      desc:['젖소 등 긁기 속도 2배 + 행복도 추가 상승','2x cow brush speed + extra mood'], price:550, owned:state.upgrades.bigBrush },
           { id:'goldenBucket',  icon:'🪣', name:['황금 양동이','Golden Bucket'],    desc:['우유 짜기 속도 2배 + 보너스 우유(+1) 확률!','2x milking speed + bonus milk chance'], price:650, owned:state.upgrades.goldenBucket }
         ];
-        body = items.map(it => { const ok = !it.owned && state.coins >= it.price; return `<div class="cream-pill rounded-xl p-2.5 flex items-center justify-between gap-2"><div><div class="font-bold text-xs">${it.icon} ${tx(it.name)}</div><div class="text-[10px] text-[#6e4a35]">${tx(it.desc)}</div></div><button onclick="buyShopItem('${it.id}',${it.price})" ${ok?'':'disabled'} class="wood-btn ${it.owned?'opacity-55':(ok?'wood-btn-green':'opacity-45')} shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-bold">${it.owned?L('보유중','Owned'):`${it.price.toLocaleString()}🪙`}</button></div>`; }).join('');
+        body = items.map(it => {
+          const prereq = (it.barn && !it.owned) ? getBarnPrereq(it.id) : null;
+          const isNext = nextBarn && nextBarn.id === it.id;
+          const ok = !it.owned && !prereq && state.coins >= it.price;
+          const btnTxt = it.owned ? L('보유중','Owned') : (prereq ? `🔒 ${L('순서 대기','Locked')}` : `${it.price.toLocaleString()}🪙`);
+          const tag = isNext ? `<span class="inline-block ml-1 rounded bg-[#ffe066] border border-[#b87300] px-1 text-[9px] font-bold text-[#6e3a00]">⭐ ${L('다음 목표','Next')}</span>` : '';
+          const lockLine = prereq ? `<div class="text-[10px] font-bold text-[#b85a00] mt-0.5">🔒 ${L(`${tx(prereq.name)} 해금 후 열림`,`Requires ${tx(prereq.name)}`)}</div>` : '';
+          return `<div class="${isNext?'festival-card':'cream-pill'} rounded-xl p-2.5 flex items-center justify-between gap-2 ${prereq?'opacity-75':''}"><div><div class="font-bold text-xs">${it.icon} ${tx(it.name)}${tag}</div><div class="text-[10px] text-[#6e4a35]">${tx(it.desc)}</div>${lockLine}</div><button onclick="buyShopItem('${it.id}',${it.price})" ${ok?'':'disabled'} class="wood-btn ${it.owned?'opacity-55':(ok?'wood-btn-green':'opacity-45')} shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-bold">${btnTxt}</button></div>`;
+        }).join('');
       } else if (shopTab === 'livestock') {
         const b = state.barns[shopTargetBarn], full = b.animals.length >= 5, cat = LIVESTOCK_CATALOGS[BARN_CONFIG[shopTargetBarn].species];
         body = `<div class="flex flex-wrap items-center gap-1 mb-2"><span class="text-[11px] font-bold text-[#593224]">${L('입식 축사:','Target:')}</span>${unlocked.map(k=>`<button onclick="setShopBarn('${k}')" class="wood-btn ${shopTargetBarn===k?'wood-btn-green':''} rounded-lg px-2 py-1 text-[10px] font-bold">${tx(BARN_CONFIG[k].shopTag)} (${state.barns[k].animals.length}/5)</button>`).join('')}</div>`
-          + cat.map((it, i) => { const ok = !full && state.coins >= it.price; return `<div class="cream-pill rounded-xl p-2.5 flex items-center justify-between gap-2"><div><div class="font-bold text-xs">${it.icon} ${tx(it.name)}</div><div class="text-[10px] text-[#6e4a35]">${tx(it.desc)}</div></div><button onclick="buyLivestock(${i})" ${ok?'':'disabled'} class="wood-btn ${ok?'wood-btn-green':'opacity-45'} shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-bold">${full?L('만원','Full'):`${it.price.toLocaleString()}🪙`}</button></div>`; }).join('');
+          + cat.map((it, i) => {
+            if (it.breedOnly) {
+              const bred = Boolean(state.story?.legendariesBred?.[it.species]);
+              return `<div class="festival-card rounded-xl p-2.5 flex items-center justify-between gap-2"><div><div class="font-bold text-xs">${it.icon} ${tx(it.name)}</div><div class="text-[10px] text-[#7a442a]">${tx(it.desc)}</div></div><span class="shrink-0 rounded-lg border-2 border-[#b87300] bg-[#fff8dc] px-2 py-1 text-[10px] font-bold text-[#8a4d00]">${bred?L('✨ 번식 완료','✨ Bred!'):L('✨ 번식 전용','✨ Breed Only')}</span></div>`;
+            }
+            const ok = !full && state.coins >= it.price;
+            return `<div class="cream-pill rounded-xl p-2.5 flex items-center justify-between gap-2"><div><div class="font-bold text-xs">${it.icon} ${tx(it.name)}</div><div class="text-[10px] text-[#6e4a35]">${tx(it.desc)}</div></div><button onclick="buyLivestock(${i})" ${ok?'':'disabled'} class="wood-btn ${ok?'wood-btn-green':'opacity-45'} shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-bold">${full?L('만원','Full'):`${it.price.toLocaleString()}🪙`}</button></div>`;
+          }).join('');
       } else {
         const b = state.barns[shopTargetBarn], cur = b.helper && HELPER_META[b.helper] ? `${HELPER_META[b.helper].icon} ${tx(HELPER_META[b.helper].name)}` : L('없음','None');
         body = `<div class="flex flex-wrap items-center gap-1 mb-1.5"><span class="text-[11px] font-bold text-[#593224]">${L('배정 축사:','Barn:')}</span>${unlocked.map(k=>`<button onclick="setShopBarn('${k}')" class="wood-btn ${shopTargetBarn===k?'wood-btn-green':''} rounded-lg px-2 py-1 text-[10px] font-bold">${tx(BARN_CONFIG[k].shopTag)}</button>`).join('')}</div><div class="cream-pill rounded-lg px-2.5 py-1.5 mb-2 text-[11px] text-[#593224] font-bold">${L('현재 배정 (축사당 최대 1명):','Assigned (Max 1/barn):')} <span class="text-[#2f7a24]">${cur}</span></div>`
@@ -1968,6 +2198,8 @@
     window.setShopBarn = k => { shopTargetBarn = k; openShopModal(); };
     window.buyShopItem = (id, price) => {
       if (state.coins < price) return;
+      const isBarnId = BARN_UNLOCK_ORDER.some(x => x.id === id);
+      if (isBarnId && getBarnPrereq(id)) { sfxPop(); return; }
       state.coins -= price;
       if (id === 'treat') state.treats += 3;
       else if (id === 'barn2') { state.upgrades.barn2Unlocked = true; state.barns.barn2.animals.push(createAnimal('pig','adult','pink',true), createAnimal('pig','baby','pink',false)); }
@@ -1978,11 +2210,18 @@
       else if (id === 'cow1') { state.upgrades.cow1Unlocked = true; state.barns.cow1.waterClean = 20; state.barns.cow1.animals.push(createAnimal('cow','adult','classic',true), createAnimal('cow','baby','classic',false)); }
       else if (id === 'cow2') { state.upgrades.cow2Unlocked = true; state.barns.cow2.waterClean = 20; state.barns.cow2.animals.push(createAnimal('cow','adult','classic',true), createAnimal('cow','baby','classic',false)); }
       else state.upgrades[id] = true;
-      sfxChime(); updateHUD(); saveGame(); openShopModal();
+      sfxChime(); updateHUD(); saveGame();
+      if (id === 'cow1' && areAllTier1BarnsUnlocked() && !state.story.ch1Shown) {
+        closeModal(); startStoryEvent('ch1'); return;
+      }
+      if (id === 'cow2' && areAll8BarnsUnlocked() && !state.story.ch2Shown) {
+        closeModal(); startStoryEvent('ch2'); return;
+      }
+      openShopModal();
     };
     window.buyLivestock = i => {
       const it = LIVESTOCK_CATALOGS[BARN_CONFIG[shopTargetBarn].species][i], b = state.barns[shopTargetBarn];
-      if (!it || !b || b.animals.length >= 5 || state.coins < it.price) return;
+      if (!it || it.breedOnly || !b || b.animals.length >= 5 || state.coins < it.price) return;
       state.coins -= it.price; const a = createAnimal(it.species, it.stage, it.variant, false); b.animals.push(a);
       sfxChime(); updateHUD(); saveGame(); openShopModal(); spawnPopup(L(`🎉 '${getAnimalName(a)}' 입식 완료!`,`🎉 Welcomed '${getAnimalName(a)}'!`), 50, 26);
     };
@@ -2033,7 +2272,8 @@
       const farmNameRow = `<div class="cream-pill rounded-xl p-2.5 mt-2.5 flex items-center justify-between gap-2"><div class="min-w-0"><div class="font-bold text-xs text-[#4a2416]">${L('🏡 농장 이름','🏡 Farm Name')}</div><div class="text-[11px] text-[#7a523e] truncate">${escHtml(state.farmName || 'Dodo Farm')}</div></div><button onclick="openFarmRenameModal()" class="wood-btn rounded-lg px-3 py-1 text-[11px] font-bold shrink-0">${L('✏️ 변경','✏️ Edit')}</button></div>`;
       const bgmRow = `<div class="cream-pill rounded-xl p-2.5 mt-2 flex items-center justify-between"><span class="font-bold text-xs text-[#4a2416]">${bgmOn ? L('🎵 배경음악(BGM): 켜짐','🎵 BGM: ON') : L('🔇 배경음악(BGM): 꺼짐','🔇 BGM: OFF')}</span><button data-bgm-toggle="1" onclick="toggleBgmInModal()" class="wood-btn ${bgmOn?'wood-btn-green':''} rounded-lg px-3 py-1 text-[11px] font-bold">${bgmOn ? L('끄기','Turn Off') : L('켜기','Turn On')}</button></div>`;
       const sfxRow = `<div class="cream-pill rounded-xl p-2.5 mt-1.5 flex items-center justify-between"><span class="font-bold text-xs text-[#4a2416]">${soundOn ? L('🔊 효과음(SFX): 켜짐','🔊 SFX: ON') : L('🔇 효과음(SFX): 꺼짐','🔇 SFX: OFF')}</span><button onclick="toggleSoundInModal()" class="wood-btn ${soundOn?'wood-btn-green':''} rounded-lg px-3 py-1 text-[11px] font-bold">${soundOn ? L('끄기','Turn Off') : L('켜기','Turn On')}</button></div>`;
-      const dev = ENABLE_DEV_CODE ? `<div class="cream-pill rounded-xl p-2.5 mt-2 space-y-1.5"><div class="font-bold text-xs text-[#693cb5]">${L('🔑 테스트 코드 (개발용)','🔑 Dev Test Code')}</div><div class="flex gap-1.5"><input id="devCodeInput" type="text" placeholder="${L('비밀 코드 입력','Enter code')}" class="flex-1 rounded-lg border-2 border-[#ba8149] bg-white px-2 py-1 text-[11px] outline-none" /><button onclick="applyDevCode()" class="wood-btn wood-btn-dev rounded-lg px-3 py-1 text-[11px] font-bold shrink-0">${L('적용','Apply')}</button></div></div>` : '';
+      const devStoryBtns = (ENABLE_DEV_CODE && state.devMode) ? `<div class="grid grid-cols-2 gap-1.5 pt-1"><button onclick="devReplayIntro()" class="wood-btn wood-btn-dev rounded-lg py-1 text-[10px] font-bold">🎬 ${L('오프닝 보기','Replay Intro')}</button><button onclick="devTestFestival()" class="wood-btn wood-btn-dev rounded-lg py-1 text-[10px] font-bold">🎪 ${L('대축제 테스트','Test Festival')}</button></div>` : '';
+      const dev = ENABLE_DEV_CODE ? `<div class="cream-pill rounded-xl p-2.5 mt-2 space-y-1.5"><div class="font-bold text-xs text-[#693cb5]">${L('🔑 테스트 코드 (개발용)','🔑 Dev Test Code')}</div><div class="flex gap-1.5"><input id="devCodeInput" type="text" placeholder="${L('비밀 코드 입력','Enter code')}" class="flex-1 rounded-lg border-2 border-[#ba8149] bg-white px-2 py-1 text-[11px] outline-none" /><button onclick="applyDevCode()" class="wood-btn wood-btn-dev rounded-lg px-3 py-1 text-[11px] font-bold shrink-0">${L('적용','Apply')}</button></div>${devStoryBtns}</div>` : '';
       openModal(L('🏆 농장 랭킹 & 설정','🏆 Ranking & Settings'), `${tabsHtml}${onlineBar}<div class="cream-pill rounded-xl p-2 text-[11px] text-center mb-1.5">${tip}</div><div class="space-y-1.5">${rows}</div>${farmNameRow}${bgmRow}${sfxRow}${dev}<div class="mt-3 pt-2 border-t border-[#ba8149] flex justify-end"><button onclick="requestResetSave()" class="wood-btn wood-btn-red rounded-lg px-2.5 py-1 text-[10px] font-bold">${L('🗑️ 세이브 초기화','🗑️ Reset Save')}</button></div>`);
       rankModalOpen = true;
       if (isOnline && shouldFetch) {
@@ -2104,9 +2344,22 @@
         if (state.barns.chicken2.animals.length < 2) { state.barns.chicken2.animals.push(createAnimal('chicken','adult','cloud',false), createAnimal('chicken','adult','phoenix',false)); state.barns.chicken2.nests[0] = { variant:'phoenix' }; }
         if (state.barns.cow1.animals.length < 2) { const c1 = createAnimal('cow','adult','classic',true), c2 = createAnimal('cow','adult','star',false); c2.flies = 2; state.barns.cow1.animals.push(c1, c2); }
         if (state.barns.cow2.animals.length < 2) { const c3 = createAnimal('cow','adult','star',false), c4 = createAnimal('cow','adult','galaxy',false); c3.flies = 2; state.barns.cow2.animals.push(c3, c4); }
+        state.story.ch1Shown = true; state.story.ch2Shown = true;
+        LEGENDARY_SPECIES.forEach(x => { state.story.legendariesBred[x.species] = true; });
         state.requests = [generateSupplyRequest(), generateSupplyRequest(), generateSupplyRequest(true)];
-        saveGame(); closeModal(); updateHUD(); sfxChime(); spawnPopup(L('🔑 테스트 모드 ON! (8개 축사 전체 해금)','🔑 Dev Mode ON! (All 8 barns unlocked)'), 50, 20);
+        saveGame(); closeModal(); updateHUD(); sfxChime(); spawnPopup(L('🔑 테스트 모드 ON! (8축사 + 전설 4종 + 대축제 해금!)','🔑 Dev Mode ON! (8 Barns + 4 Legendaries + Festival ready!)'), 50, 20);
       } else { sfxPop(); spawnPopup(L('코드가 일치하지 않아요!','Invalid code!'), 50, 22); }
+    };
+
+    window.devReplayIntro = () => { closeModal(); enterScene('map'); startStoryEvent('intro', true); };
+    window.devPlayStory = ev => { closeModal(); enterScene('map'); startStoryEvent(ev, true); };
+    window.devTestFestival = () => {
+      if (!(ENABLE_DEV_CODE && state.devMode)) return;
+      BARN_UNLOCK_ORDER.forEach(x => { if (x.uKey) state.upgrades[x.uKey] = true; });
+      state.story.ch1Shown = true; state.story.ch2Shown = true;
+      LEGENDARY_SPECIES.forEach(x => { state.story.legendariesBred[x.species] = true; });
+      saveGame(); closeModal(); enterScene('map'); updateHUD();
+      startStoryEvent('festival');
     };
 
     window.requestResetSave = () => openConfirm(L('🗑️ 세이브 초기화','🗑️ Reset Save'), L('정말로 농장 데이터를 처음부터 다시 시작할까요?','Reset all farm progress and start over?'), () => {
@@ -2116,13 +2369,713 @@
       lastSyncedSig = '';
       [SAVE_KEY, ...MIGRATE_KEYS].forEach(k => localStorage.removeItem(k));
       getOrCreatePlayerId(true);
-      createInitialState(); state.lang = keepLang; saveGame(); syncScoreToFirebase(true); enterScene('map'); applyStaticI18n();
-      spawnPopup(L('농장을 새롭게 시작했어요! 🌱','Started a fresh farm! 🌱'), 50, 30);
+      createInitialState(true); state.lang = keepLang; saveGame(); syncScoreToFirebase(true); enterScene('map'); applyStaticI18n();
+      startStoryEvent('intro', false);
     });
     function openConfirm(title, msg, onOk) {
       window._okCb = () => { closeModal(); onOk(); };
       openModal(title, `<p class="cream-pill rounded-xl p-3 text-center text-xs mb-2.5">${msg}</p><div class="flex justify-center gap-2"><button onclick="closeModal()" class="wood-btn rounded-lg px-4 py-1.5 text-xs font-bold">${L('취소','Cancel')}</button><button onclick="window._okCb()" class="wood-btn wood-btn-red rounded-lg px-4 py-1.5 text-xs font-bold">${L('확인','Confirm')}</button></div>`);
     }
+
+    // ==================== 9.5 STORY CUTSCENES, JOURNAL & CERTIFICATE ====================
+    const storyCanvas = document.getElementById('storyCanvas');
+    const sctx = storyCanvas.getContext('2d');
+    const SW = 160, SH = 100;
+    storyCanvas.width = SW; storyCanvas.height = SH;
+    const storyState = { active: false, eventId: null, slides: [], idx: 0, replay: false, rafId: null, startAt: 0, fireworks: [], lastFw: 0 };
+
+    function drawSpriteOnCtx(c, grid, cx, bottomY, palette, sc = 1, flipRight = false, eyeState = 'happy') {
+      const gh = grid.length, gw = grid[0].length;
+      const sx = Math.round(cx - (gw * sc) / 2), sy = Math.round(bottomY - gh * sc);
+      for (let r = 0; r < gh; r++) {
+        const row = grid[r];
+        for (let col = 0; col < gw; col++) {
+          const ch = row[col]; if (ch === '.') continue;
+          const dx = sx + (flipRight ? gw - 1 - col : col) * sc;
+          const dy = sy + r * sc;
+          if (ch === 'E') {
+            const bg = palette.F || palette.Y || palette.B;
+            if (eyeState === 'happy') c.fillStyle = (r - 1 >= 0 && grid[r - 1][col] !== 'E') ? palette.O : '#ff758f';
+            else c.fillStyle = '#1f0e08';
+          } else c.fillStyle = palette[ch] || palette.B;
+          c.fillRect(dx, dy, sc, sc);
+        }
+      }
+    }
+
+    function buildStorySlides(eventId) {
+      const fn = () => state?.farmName || 'Dodo Farm';
+      if (eventId === 'intro') {
+        return [
+          {
+            scene: 'city',
+            tag: () => L('📖 프롤로그 · 도시의 밤','📖 Prologue · City Night'),
+            badge: () => L('🏙️ 회색 빌딩숲','🏙️ Gray City'),
+            speaker: () => L('📖 나레이션','📖 Narration'),
+            text: () => L('매일 똑같이 반복되는 회색 빌딩숲 속, 조금씩 지쳐가던 어느 늦은 저녁…','Another exhausting evening in the endless gray city skyline…')
+          },
+          {
+            scene: 'black',
+            sfx: 'phone',
+            tag: () => L('📖 프롤로그','📖 Prologue'),
+            badge: () => L('📞 따르르릉…','📞 Ring, ring…'),
+            speaker: () => L('📞 전화벨','📞 Incoming Call'),
+            text: () => L('어느 날 걸려온 한 통의 전화… 화면에 뜬 이름은 오랜만의 "할머니"였다.','Then one evening, the phone rang… The caller ID read: "Grandma."')
+          },
+          {
+            scene: 'phone',
+            tag: () => L('📞 할머니와의 통화','📞 Call with Grandma'),
+            badge: () => L('☎️ 통화 중','☎️ On the Phone'),
+            speaker: () => L('👵 할머니','👵 Grandma'),
+            text: () => L('"여보세요? 잘 지내고 있니? 할머니란다. 이제 나도 나이가 들어서… 한때 마을의 자랑이었던 \'대축제\'도 멈춘 지 오래구나."','"Hello, dear? It\'s Grandma. I\'m getting old now… and our town\'s beloved Grand Festival hasn\'t been held in years."')
+          },
+          {
+            scene: 'phone',
+            tag: () => L('📞 할머니와의 통화','📞 Call with Grandma'),
+            badge: () => L('☎️ 통화 중','☎️ On the Phone'),
+            speaker: () => L('👵 할머니','👵 Grandma'),
+            text: () => L('"지금은 낡은 나무 축사 하나만 남았지만, 네 손길이라면 다시 반짝이는 목장이 될 거야. 이곳을 맡아줄 수 있겠니?"','"Only one old wooden pig barn remains, yet I know your warm hands can bring it back to life. Will you take over the farm?"')
+          },
+          {
+            scene: 'phone',
+            isNameInput: true,
+            tag: () => L('✏️ 새 농장 이름 짓기','✏️ Name Your Farm'),
+            badge: () => L('☎️ 통화 중','☎️ On the Phone'),
+            speaker: () => L('👵 할머니','👵 Grandma'),
+            text: () => L('"고맙구나! 네가 내려오기 전에 새 간판부터 걸어두마. 우리 새 농장 이름은 뭘로 할까?"','"Thank you, sweetheart! I\'ll hang a fresh wooden signboard before you arrive. What shall we name your farm?"')
+          },
+          {
+            scene: 'phone',
+            sfx: 'chime',
+            tag: () => L('📞 할머니와의 통화','📞 Call with Grandma'),
+            badge: () => L('☎️ 통화 중','☎️ On the Phone'),
+            speaker: () => L('👵 할머니','👵 Grandma'),
+            text: () => L(`"'${fn()}'! 이름 참 예쁘다. …그럼 한 달 뒤에 오는 걸로 알고 있을게. 조심히 내려오렴!"`,`"'${fn()}'! What a lovely name. …I'll expect you in a month, then. Safe travels!"`)
+          },
+          {
+            scene: 'journey',
+            tag: () => L('🚌 한 달 뒤 · 시골행 여정','🚌 One Month Later'),
+            badge: () => L('🌿 시골 마을로 이동 중','🌿 Heading to the Countryside'),
+            speaker: () => L('📖 나레이션','📖 Narration'),
+            text: () => L('한 달 뒤… 빽빽한 빌딩을 뒤로하고 초록빛 들판을 달려, 마침내 바람 맑은 시골 마을에 닿았다.','One month later… leaving the concrete towers behind, the bus rolled across sunny green meadows toward a brand-new life.')
+          },
+          {
+            scene: 'arrival',
+            sfx: 'chime',
+            tag: () => L('🏡 농장 도착!','🏡 Welcome Home!'),
+            badge: () => `🏡 ${fn()}`,
+            speaker: () => L('📜 할머니의 쪽지','📜 Grandma\'s Note'),
+            text: () => L(`"'${fn()}'에 온 걸 환영해! 먼저 돼지·양·닭·젖소 1축사를 차례로 다시 열어보자. 상점에서 다음 목표를 확인할 수 있단다!"`,`"Welcome to '${fn()}'! Start by restoring the 4 first barns — Pig, Sheep, Chicken, and Cow — in order. Check the Shop for your next goal!"`),
+            nextLabel: () => L('🏡 농장 시작하기!','🏡 Start Farming!')
+          }
+        ];
+      }
+      if (eventId === 'ch1') {
+        return [
+          {
+            scene: 'neighbors',
+            sfx: 'fanfare',
+            tag: () => L('🎉 챕터 1 완료!','🎉 Chapter 1 Complete!'),
+            badge: () => L('🏡 1축사 4종 완성','🏡 All 4 Starter Barns Open'),
+            speaker: () => L('🥐 마을 이웃들','🥐 Villagers'),
+            text: () => L(`"와, '${fn()}'에 다시 돼지·양·닭·젖소 소리가 가득하네요! 덕분에 마을 빵집과 공방에도 활기가 돌아왔어요!"`,`"Wow, '${fn()}' is filled with pigs, sheep, chickens, and cows again! Our whole village feels alive!"`)
+          },
+          {
+            scene: 'neighbors',
+            tag: () => L('📖 다음 목표: 8축사 완성','📖 Next Goal: All 8 Barns'),
+            badge: () => L('🎁 축하 보너스 지급!','🎁 Bonus Reward!'),
+            speaker: () => L('♨️ 온천 주인 & 이웃들','♨️ Spa Owner & Neighbors'),
+            text: () => L('"이제 돼지 2축사(온천 스파)부터 젖소 2축사까지 8개 축사를 모두 복원해보세요! 축하 선물로 코인 +300🪙과 특식 딸기 🍓×3을 드려요!"','"Now expand all 8 barns, starting with the Pig Hot Spring Spa! Here\'s +300🪙 and 3 Berry Treats 🍓 to celebrate!"'),
+            nextLabel: () => L('🎁 선물 받고 계속하기','🎁 Claim & Continue')
+          }
+        ];
+      }
+      if (eventId === 'ch2') {
+        return [
+          {
+            scene: 'phone2',
+            sfx: 'phone',
+            tag: () => L('📞 할머니의 전화','📞 Call from Grandma'),
+            badge: () => L('🌌 8축사 모두 복원!','🌌 All 8 Barns Restored!'),
+            speaker: () => L('👵 할머니','👵 Grandma'),
+            text: () => L(`"세상에, '${fn()}'의 8개 축사를 모두 되살려냈구나! 내 젊은 시절 꿈꾸던 목장보다 훨씬 눈부셔."`,`"My goodness, you restored all 8 barns at '${fn()}'! It's even grander than I ever dreamed."`)
+          },
+          {
+            scene: 'phone2',
+            sfx: 'fanfare',
+            tag: () => L('✨ 최종 목표: 전설 4종 직접 번식','✨ Final Goal: Breed 4 Legendaries'),
+            badge: () => L('👑 전설 탄생 확률 UP!','👑 Legendary Odds Boosted!'),
+            speaker: () => L('👵 할머니','👵 Grandma'),
+            text: () => L('"대축제를 열 마지막 열쇠는 이 목장에서 직접 태어난 전설의 네 동물(황금 돼지·사탕 양·불사조 닭·은하 젖소)뿐이야! 2축사에서 특식 딸기🍓를 챙겨주면 꼭 기적이 찾아올 거란다."','"One final key remains for the Grand Festival: four farm-born legends (Golden Pig, Candy Sheep, Phoenix Hen, Galaxy Cow)! Give Berry Treats 🍓 in Tier-2 barns and miracles will follow!"'),
+            nextLabel: () => L('✨ 전설 만나러 가기!','✨ Let\'s Breed Legends!')
+          }
+        ];
+      }
+      if (eventId === 'festival') {
+        return [
+          {
+            scene: 'festival',
+            sfx: 'fanfare',
+            tag: () => L('🎪 그랜드 페스티벌!','🎪 Grand Festival!'),
+            badge: () => L('🎆 대축제 개막','🎆 Festival Opening'),
+            speaker: () => L('🥐 마을 이웃들','🥐 Villagers'),
+            text: () => L(`"믿기지 않아요! 황금 돼지·사탕 양·불사조 닭·은하 젖소가 모두 '${fn()}'에서 태어났어요! 멈춰 있던 마을 대축제가 마침내 다시 열렸습니다!"`,`"Unbelievable! The Golden Pig, Candy Sheep, Phoenix Hen, and Galaxy Cow were all born right here at '${fn()}'! The Grand Festival has returned at last!"`)
+          },
+          {
+            scene: 'festival',
+            tag: () => L('🎪 그랜드 페스티벌!','🎪 Grand Festival!'),
+            badge: () => L('👵 할머니의 축사','👵 Grandma\'s Speech'),
+            speaker: () => L('👵 할머니','👵 Grandma'),
+            text: () => L(`"한 달 뒤 내려오겠다던 그 전화가 엊그제 같은데… 정말 해냈구나. '${fn()}'은 이제 마을 모두의 빛나는 전설이야. 고맙고, 정말 자랑스럽단다!"`,`"It feels like just yesterday we spoke on the phone… and look what you've built. '${fn()}' is now our town's brightest legend. I'm so proud of you!"`)
+          },
+          {
+            scene: 'festival',
+            isCredits: true,
+            tag: () => L('🌟 엔딩 크레딧','🌟 Ending Credits'),
+            badge: () => L('👑 STORY CLEAR','👑 STORY CLEAR'),
+            speaker: () => L('🎆 도도팜 대축제','🎆 Grand Festival Finale'),
+            text: () => L(`축하합니다! '${fn()}'의 스토리 모드를 완주했어요!`,`Congratulations! You completed the Story Mode of '${fn()}'!`),
+            nextLabel: () => L('📸 인증 카드 받기 ▶','📸 Get Certificate ▶')
+          }
+        ];
+      }
+      return [];
+    }
+
+    function drawStoryScene(now) {
+      const t = now / 1000;
+      const slide = storyState.slides[storyState.idx];
+      if (!slide) return;
+      const sc = slide.scene;
+      const spx = (x, y, w, h, c) => { sctx.fillStyle = c; sctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+
+      if (sc === 'city') {
+        spx(0, 0, SW, SH, '#161b33');
+        spx(0, 0, SW, 28, '#101428');
+        spx(0, 28, SW, 24, '#1e2647');
+        spx(0, 52, SW, 24, '#29335c');
+        // Moon & stars
+        spx(132, 10, 10, 10, '#f5ecc4'); spx(135, 9, 8, 8, '#101428');
+        for (let i = 0; i < 18; i++) {
+          if (Math.sin(t * 2 + i * 1.7) > -0.3) spx((i * 23 + 7) % SW, 4 + (i * 11) % 34, 1, 1, '#fff8d6');
+        }
+        // Far skyscrapers
+        const farB = [[4,34,18],[24,24,16],[44,30,20],[68,18,18],[90,28,22],[116,22,18],[138,32,20]];
+        farB.forEach(([bx, by, bw]) => spx(bx, by, bw, SH - by, '#1b213b'));
+        // Near skyscrapers with flickering windows
+        const nearB = [[0,42,24],[22,30,22],[46,48,20],[66,26,26],[94,38,24],[120,32,22],[142,44,18]];
+        nearB.forEach(([bx, by, bw], bi) => {
+          spx(bx, by, bw, SH - by, '#111526');
+          spx(bx + 1, by, bw - 2, 1, '#2d3759');
+          if (bi % 2 === 1 && Math.sin(t * 4 + bi) > 0) spx(bx + Math.floor(bw / 2), by - 3, 2, 2, '#ff4d6d');
+          for (let wy = by + 5; wy < SH - 14; wy += 6) {
+            for (let wx = bx + 3; wx < bx + bw - 4; wx += 5) {
+              const seed = (bi * 31 + wx * 7 + wy * 13) % 11;
+              if (seed < 5) spx(wx, wy, 2, 3, seed === 0 ? '#ffe599' : (seed < 3 ? '#c7d9ff' : '#8596ba'));
+            }
+          }
+        });
+        // Street & headlights
+        spx(0, SH - 10, SW, 10, '#0b0d17');
+        const carX = Math.floor((t * 36) % (SW + 24)) - 12;
+        spx(carX, SH - 5, 6, 2, '#ffe082'); spx(carX + 6, SH - 5, 3, 2, '#ff6b6b');
+        const carX2 = SW - (Math.floor((t * 28 + 50) % (SW + 24)) - 12);
+        spx(carX2, SH - 7, 5, 2, '#a8dcff');
+      } else if (sc === 'black') {
+        spx(0, 0, SW, SH, '#090b14');
+        const pulse = (t * 2.2) % 1;
+        const r = Math.round(10 + pulse * 26);
+        sctx.strokeStyle = `rgba(255,224,130,${(1 - pulse) * 0.7})`;
+        sctx.lineWidth = 1.5;
+        sctx.beginPath(); sctx.arc(SW / 2, SH / 2, r, 0, Math.PI * 2); sctx.stroke();
+        const shake = Math.round(Math.sin(t * 28) * 1.5);
+        // Pixel handset
+        const px0 = Math.round(SW / 2 - 12 + shake), py0 = Math.round(SH / 2 - 6);
+        spx(px0, py0 + 2, 24, 8, '#ffd166');
+        spx(px0 + 2, py0, 20, 4, '#fff2b2');
+        spx(px0 + 1, py0 + 6, 7, 6, '#f4a236');
+        spx(px0 + 16, py0 + 6, 7, 6, '#f4a236');
+        spx(px0 + 8, py0 + 6, 8, 4, '#090b14');
+      } else if (sc === 'phone' || sc === 'phone2') {
+        const isStar = sc === 'phone2';
+        spx(0, 0, SW, SH, isStar ? '#151938' : '#261c33');
+        spx(0, 0, SW, 45, isStar ? '#0f132e' : '#1b1429');
+        for (let i = 0; i < (isStar ? 34 : 14); i++) {
+          if (Math.sin(t * 3 + i) > -0.2) spx((i * 29 + 5) % SW, 4 + (i * 17) % (isStar ? 52 : 34), 1, 1, isStar && i % 3 === 0 ? '#ffd875' : '#fff8d6');
+        }
+        if (isStar) {
+          // 4 glowing legendary badges in the starry sky
+          const items = [
+            { sp:'pig_adult', pal:PALETTES.pig.golden, x:24 },
+            { sp:'sheep_candy_fluffy', pal:PALETTES.sheep.candy, x:61 },
+            { sp:'chicken_adult', pal:PALETTES.chicken.phoenix, x:99 },
+            { sp:'cow_adult', pal:PALETTES.cow.galaxy, x:136 }
+          ];
+          items.forEach((it, idx) => {
+            const bob = Math.round(Math.sin(t * 3 + idx) * 2);
+            spx(it.x - 14, 16 + bob, 28, 28, 'rgba(255,224,130,0.16)');
+            drawSpriteOnCtx(sctx, SPRITES[it.sp], it.x, 42 + bob, it.pal, 1, false, 'happy');
+          });
+          // Cozy phone bar at bottom
+          spx(0, 62, SW, 38, '#2d234a'); spx(0, 62, SW, 2, '#d4a84f');
+        } else {
+          // Warm room backdrop on right + phone waves on left
+          spx(0, 62, SW, 38, '#3b241c'); spx(0, 60, SW, 2, '#6b3b26');
+          // Sound wave bars on left
+          for (let i = 0; i < 6; i++) {
+            const h = Math.round(6 + Math.abs(Math.sin(t * 6 + i * 0.9)) * 16);
+            spx(18 + i * 7, 46 - Math.floor(h / 2), 4, h, i % 2 ? '#ffd166' : '#ff9eb5');
+          }
+        }
+        // Grandma warm portrait frame
+        const gx = isStar ? 66 : 96, gy = isStar ? 66 : 20;
+        spx(gx, gy, 30, 30, '#4a2416'); spx(gx + 2, gy + 2, 26, 26, '#fff3d6');
+        // Grandma pixel face (silver bun, warm smile, glasses, cozy knit)
+        spx(gx + 10, gy + 4, 10, 4, '#d9d9e3'); // bun
+        spx(gx + 8, gy + 7, 14, 6, '#e8e8f0');  // hair
+        spx(gx + 9, gy + 11, 12, 9, '#ffdbb8'); // face
+        spx(gx + 10, gy + 13, 3, 2, '#4a2416'); spx(gx + 17, gy + 13, 3, 2, '#4a2416'); // glasses
+        spx(gx + 13, gy + 14, 4, 1, '#7a523e');
+        spx(gx + 13, gy + 17, 4, 1, '#c95b6b'); // smile
+        spx(gx + 7, gy + 20, 16, 8, '#c95b6b'); // cardigan
+        spx(gx + 12, gy + 20, 6, 8, '#fff6e2'); // collar
+      } else if (sc === 'journey') {
+        const prog = Math.min(1, ((t - storyState.startAt) % 9) / 7.5);
+        // Sky transitions from cool blue-gray to bright sunny sky
+        spx(0, 0, SW, 58, '#8ecae6');
+        spx(0, 0, Math.round(SW * Math.max(0, 0.55 - prog * 0.5)), 58, '#7a8ea3');
+        // Sun on right
+        spx(130, 10, 14, 14, '#ffe066'); spx(132, 12, 10, 10, '#fff7bd');
+        // Clouds
+        const cl = Math.floor(t * 10) % (SW + 30);
+        spx(SW - cl, 14, 18, 6, '#ffffff'); spx(SW - cl + 4, 11, 10, 4, '#ffffff');
+        spx(((SW - cl + 75) % (SW + 30)) - 15, 22, 14, 5, '#ffffff');
+        // Left receding gray city silhouettes
+        const shift = Math.round(prog * 55);
+        spx(2 - shift, 28, 14, 30, '#546175'); spx(18 - shift, 22, 16, 36, '#434e61'); spx(36 - shift, 32, 14, 26, '#5c697d');
+        // Rolling green countryside hills
+        spx(0, 52, SW, 24, '#78b85c'); spx(40, 46, 90, 14, '#85c767'); spx(95, 42, 65, 14, '#6aa64e');
+        // Trees scrolling
+        for (let i = 0; i < 6; i++) {
+          const tx0 = ((180 - Math.floor(t * 28) + i * 32) % (SW + 32)) - 16;
+          if (tx0 > 24) { spx(tx0 + 2, 52, 3, 6, '#7a442a'); spx(tx0, 45, 7, 8, '#4f8f3b'); }
+        }
+        // Country road
+        spx(0, 72, SW, 28, '#78b85c');
+        spx(0, 74, SW, 14, '#d9a76c'); spx(0, 74, SW, 1, '#9e6238'); spx(0, 88, SW, 1, '#9e6238');
+        // Cozy pixel bus driving left -> right
+        const bx = Math.round(14 + prog * 106), bounce = Math.round(Math.sin(t * 14) * 1);
+        spx(bx, 62 + bounce, 30, 15, '#4a2416');
+        spx(bx + 1, 63 + bounce, 28, 13, '#f4a236');
+        spx(bx + 1, 63 + bounce, 28, 4, '#fff6e2');
+        spx(bx + 4, 67 + bounce, 5, 4, '#a8dcff'); spx(bx + 11, 67 + bounce, 5, 4, '#a8dcff'); spx(bx + 18, 67 + bounce, 8, 4, '#a8dcff');
+        spx(bx + 5, 75, 5, 5, '#2b1a12'); spx(bx + 6, 76, 3, 3, '#c7bfb8');
+        spx(bx + 20, 75, 5, 5, '#2b1a12'); spx(bx + 21, 76, 3, 3, '#c7bfb8');
+        // Exhaust puff
+        const puff = Math.floor(t * 6) % 3;
+        spx(bx - 5 - puff * 3, 73 - puff, 3, 3, 'rgba(255,255,255,0.75)');
+      } else if (sc === 'arrival') {
+        spx(0, 0, SW, 44, '#8ed6ff'); spx(126, 8, 12, 12, '#ffe066');
+        spx(0, 44, SW, 56, '#78b85c'); spx(18, 52, 124, 34, '#85c767');
+        // Red barn in background
+        spx(22, 28, 38, 24, '#4a2416'); spx(23, 29, 36, 22, '#e6b87c');
+        spx(19, 22, 44, 8, '#b8543d'); spx(24, 18, 34, 5, '#b8543d');
+        spx(37, 41, 8, 10, '#7a442a');
+        // Wooden signboard
+        spx(90, 26, 52, 20, '#4a2416'); spx(92, 28, 48, 16, '#c98c53');
+        spx(98, 46, 4, 16, '#7a442a'); spx(130, 46, 4, 16, '#7a442a');
+        sctx.fillStyle = '#fff6df'; sctx.font = 'bold 7px sans-serif'; sctx.textAlign = 'center';
+        sctx.fillText((state?.farmName || 'Dodo Farm').slice(0, 12), 116, 39);
+        // Cute hopping piglet & adult pig greeting
+        const hop = Math.abs(Math.sin(t * 5)) * 5;
+        drawSpriteOnCtx(sctx, SPRITES.pig_adult, 56, 86, PALETTES.pig.pink, 1, true, 'happy');
+        drawSpriteOnCtx(sctx, SPRITES.pig_baby, 86, 86 - hop, PALETTES.pig.pink, 1, false, 'happy');
+        // Heart above piglet
+        spx(85, 65 - hop, 3, 3, '#ff6b8b');
+      } else if (sc === 'neighbors') {
+        spx(0, 0, SW, 42, '#9be0ff'); spx(0, 42, SW, 58, '#78b85c');
+        const cols = ['#ff6b8b', '#ffd166', '#6ec6ff', '#84c76b'];
+        for (let fx = 6; fx < SW - 6; fx += 12) {
+          spx(fx, 10, 12, 1, '#4a2416'); spx(fx + 2, 11, 6, 5, cols[Math.floor(fx / 12) % 4]);
+        }
+        const hop0 = Math.abs(Math.sin(t * 5)) * 4;
+        const hop1 = Math.abs(Math.sin(t * 5 + 1.2)) * 4;
+        drawSpriteOnCtx(sctx, SPRITES.pig_adult, 28, 84 - hop0, PALETTES.pig.pink, 1, true, 'happy');
+        drawSpriteOnCtx(sctx, SPRITES.sheep_fluffy, 62, 84 - hop1, PALETTES.sheep.white, 1, true, 'happy');
+        drawSpriteOnCtx(sctx, SPRITES.chicken_adult, 96, 84 - hop0, PALETTES.chicken.white, 1, false, 'happy');
+        drawSpriteOnCtx(sctx, SPRITES.cow_adult, 130, 86 - hop1, PALETTES.cow.classic, 1, false, 'happy');
+      } else if (sc === 'festival') {
+        spx(0, 0, SW, 54, '#131636'); spx(0, 0, SW, 26, '#0b0e26');
+        for (let i = 0; i < 24; i++) if (Math.sin(t * 3 + i) > -0.2) spx((i * 23 + 9) % SW, 3 + (i * 11) % 38, 1, 1, '#fff6cc');
+        // Fireworks!
+        if (now - storyState.lastFw > 650) {
+          storyState.lastFw = now;
+          const fx = 22 + Math.random() * (SW - 44), fy = 12 + Math.random() * 26;
+          const pal = ['#ffd166', '#ff6b8b', '#6ec6ff', '#9ef2bd', '#d49eff'][Math.floor(Math.random() * 5)];
+          for (let k = 0; k < 14; k++) {
+            const ang = (k / 14) * Math.PI * 2;
+            const spd = 14 + Math.random() * 14;
+            storyState.fireworks.push({ x: fx, y: fy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 1.0, col: pal });
+          }
+          if (Math.random() < 0.45) sfxFirework();
+        }
+        for (let i = storyState.fireworks.length - 1; i >= 0; i--) {
+          const fw = storyState.fireworks[i];
+          fw.x += fw.vx * 0.016; fw.y += fw.vy * 0.016; fw.vy += 12 * 0.016; fw.life -= 0.018;
+          if (fw.life <= 0) { storyState.fireworks.splice(i, 1); continue; }
+          spx(fw.x, fw.y, 2, 2, fw.col);
+        }
+        // Night meadow & golden stage
+        spx(0, 54, SW, 46, '#396b45'); spx(16, 62, 128, 30, '#478052');
+        // Bunting garland
+        const bCols = ['#ff6b8b', '#ffd166', '#6ec6ff', '#9ef2bd'];
+        for (let fx = 8; fx < SW - 8; fx += 10) {
+          spx(fx, 48, 10, 1, '#fff2b2'); spx(fx + 2, 49, 5, 4, bCols[Math.floor(fx / 10) % 4]);
+        }
+        // Golden Trophy in center
+        spx(74, 58, 12, 8, '#ffd166'); spx(76, 56, 8, 3, '#fff7bd'); spx(72, 66, 16, 5, '#c99255');
+        // All 4 legendary sprites celebrating!
+        const h1 = Math.abs(Math.sin(t * 6)) * 5, h2 = Math.abs(Math.sin(t * 6 + 1.5)) * 5;
+        drawSpriteOnCtx(sctx, SPRITES.pig_adult, 26, 90 - h1, PALETTES.pig.golden, 1, true, 'happy');
+        drawSpriteOnCtx(sctx, SPRITES.sheep_candy_fluffy, 60, 92 - h2, PALETTES.sheep.candy, 1, true, 'happy');
+        drawSpriteOnCtx(sctx, SPRITES.chicken_adult, 100, 90 - h1, PALETTES.chicken.phoenix, 1, false, 'happy');
+        drawSpriteOnCtx(sctx, SPRITES.cow_adult, 134, 92 - h2, PALETTES.cow.galaxy, 1, false, 'happy');
+      }
+    }
+
+    function tickStoryLoop(now) {
+      if (!storyState.active) return;
+      drawStoryScene(now);
+      storyState.rafId = requestAnimationFrame(tickStoryLoop);
+    }
+
+    function renderStorySlide() {
+      const slide = storyState.slides[storyState.idx];
+      if (!slide) return;
+      document.getElementById('storyHeaderTag').textContent = slide.tag();
+      const badge = document.getElementById('storySceneBadge');
+      if (slide.badge) { badge.textContent = slide.badge(); badge.classList.remove('hidden'); }
+      else badge.classList.add('hidden');
+      document.getElementById('storySpeaker').textContent = slide.speaker();
+      document.getElementById('storyProgressDots').textContent = `${storyState.idx + 1} / ${storyState.slides.length}`;
+      document.getElementById('storyText').textContent = slide.text();
+
+      const inputWrap = document.getElementById('storyInputWrap');
+      const nameInput = document.getElementById('storyFarmNameInput');
+      const creditsBox = document.getElementById('storyCreditsBox');
+      const skipBtn = document.getElementById('storySkipBtn');
+      const nextBtn = document.getElementById('storyNextBtn');
+
+      if (slide.isNameInput) {
+        inputWrap.classList.remove('hidden');
+        creditsBox.classList.add('hidden');
+        nameInput.placeholder = L('예: 햇살 농장 (최대 14자)','e.g. Sunny Farm (max 14 chars)');
+        if (!nameInput.value) nameInput.value = state.farmName && state.farmName !== 'Dodo Farm' ? state.farmName : '';
+        document.getElementById('storyInputHint').textContent = L('비워두면 "Dodo Farm"으로 시작해요. 언제든 간판을 눌러 바꿀 수 있어요!','Leave blank for "Dodo Farm". You can rename it anytime by tapping the signboard!');
+        nextBtn.textContent = L('이름 결정하기 ✅','Confirm Name ✅');
+        setTimeout(() => nameInput.focus(), 40);
+      } else if (slide.isCredits) {
+        inputWrap.classList.add('hidden');
+        creditsBox.classList.remove('hidden');
+        const clearDay = state.story.completedDay || state.day;
+        creditsBox.innerHTML = `
+          <div class="festival-card rounded-xl p-3 text-center space-y-1.5">
+            <div class="font-title text-base text-[#b85a00]">✨ ${escHtml(state.farmName)} ✨</div>
+            <div class="text-[11px] font-bold text-[#593224]">${L('할머니의 목장을 전설의 농장으로 되살려낸 위대한 목장주!','The legendary rancher who revived Grandma\'s farm!')}</div>
+            <div class="grid grid-cols-2 gap-1.5 pt-1 text-[11px]">
+              <div class="cream-pill rounded-lg p-1.5"><div class="text-[10px] text-[#7a523e]">${L('클리어 일수','Cleared On')}</div><div class="font-title text-sm text-[#c24136]">Day ${clearDay}</div></div>
+              <div class="cream-pill rounded-lg p-1.5"><div class="text-[10px] text-[#7a523e]">${L('농장 점수','Farm Score')}</div><div class="font-title text-sm text-[#9c6311]">${getFarmScore().toLocaleString()}${L('점','pt')}</div></div>
+            </div>
+            <div class="pt-1.5 text-[10px] text-[#6e4a35] space-y-0.5 leading-snug">
+              <div>👑 ${L('전설 4종 순수 번식 달성','Pure Breeder · 4/4 Legendaries')}</div>
+              <div>🏡 ${L('축사 8곳 완전 복원','All 8 Barns Restored')}</div>
+              <div>💛 Special Thanks: ${L('할머니, 마을 이웃들, 그리고 당신!','Grandma, the Villagers, and You!')}</div>
+            </div>
+          </div>`;
+        nextBtn.textContent = slide.nextLabel ? slide.nextLabel() : L('완료','Finish');
+      } else {
+        inputWrap.classList.add('hidden');
+        creditsBox.classList.add('hidden');
+        nextBtn.textContent = slide.nextLabel ? slide.nextLabel() : L('다음 ▶','Next ▶');
+      }
+
+      skipBtn.classList.toggle('hidden', Boolean(slide.isCredits));
+      if (storyState.eventId === 'intro') {
+        if (slide.scene === 'arrival') syncBgmForScene('map', true);
+        else stopAllBgm(false);
+      }
+      if (slide.sfx === 'phone') sfxPhoneRing();
+      else if (slide.sfx === 'chime') sfxChime();
+      else if (slide.sfx === 'fanfare') sfxFanfare();
+    }
+
+    function finishStoryEvent(skipped = false) {
+      const ev = storyState.eventId;
+      const wasReplay = storyState.replay;
+      if (skipped && ev === 'intro') {
+        const typed = document.getElementById('storyFarmNameInput')?.value.trim();
+        if (typed) state.farmName = typed;
+      }
+      storyState.active = false;
+      if (storyState.rafId) { cancelAnimationFrame(storyState.rafId); storyState.rafId = null; }
+      const ov = document.getElementById('storyOverlay');
+      ov.classList.add('hidden'); ov.classList.remove('flex');
+      syncBgmForScene(currentScene, true);
+
+      if (ev === 'intro') {
+        state.story.introSeen = true;
+        saveGame(); syncScoreToFirebase(true); applyStaticI18n();
+        if (!wasReplay) spawnPopup(`🏡 ${L(`'${state.farmName}'에 오신 걸 환영해요!`,`Welcome to '${state.farmName}'!`)}`, 50, 24);
+      } else if (ev === 'ch1') {
+        if (!state.story.ch1Shown) {
+          state.story.ch1Shown = true;
+          state.coins += 300; state.treats += 3; state.fame += 60;
+          saveGame(); updateHUD(); sfxChime();
+          spawnPopup(L('🎉 챕터 1 보상: +300🪙 · 🍓×3!','🎉 Ch.1 Reward: +300🪙 · 🍓×3!'), 50, 24);
+        }
+      } else if (ev === 'ch2') {
+        if (!state.story.ch2Shown) {
+          state.story.ch2Shown = true;
+          state.treats += 5; state.fame += 120;
+          saveGame(); updateHUD(); sfxChime();
+          spawnPopup(L('✨ 챕터 2 보상: 특식 🍓×5 · 전설 확률 UP!','✨ Ch.2 Reward: 🍓×5 · Legend Odds UP!'), 50, 24);
+        }
+      } else if (ev === 'festival') {
+        const firstClear = !state.story.festivalSeen;
+        state.story.festivalSeen = true;
+        if (!state.story.completedDay) state.story.completedDay = state.day;
+        if (!state.story.completedAt) state.story.completedAt = Date.now();
+        if (firstClear) state.fame += 300;
+        saveGame(); syncScoreToFirebase(true); updateHUD();
+        if (!skipped) openCertificateModal(firstClear);
+      }
+    }
+
+    function startStoryEvent(eventId, replay = false) {
+      const slides = buildStorySlides(eventId);
+      if (!slides.length) return;
+      storyState.active = true;
+      storyState.eventId = eventId;
+      storyState.slides = slides;
+      storyState.idx = 0;
+      storyState.replay = replay;
+      storyState.startAt = performance.now() / 1000;
+      storyState.fireworks = [];
+      storyState.lastFw = 0;
+      const nameInput = document.getElementById('storyFarmNameInput');
+      if (nameInput) nameInput.value = '';
+      const ov = document.getElementById('storyOverlay');
+      ov.classList.remove('hidden'); ov.classList.add('flex');
+      renderStorySlide();
+      storyState.rafId = requestAnimationFrame(tickStoryLoop);
+    }
+
+    function advanceStorySlide() {
+      if (!storyState.active) return;
+      const cur = storyState.slides[storyState.idx];
+      if (cur?.isNameInput) {
+        const val = document.getElementById('storyFarmNameInput')?.value.trim();
+        state.farmName = val || state.farmName || 'Dodo Farm';
+        saveGame(); applyStaticI18n();
+      }
+      if (storyState.idx + 1 < storyState.slides.length) {
+        storyState.idx += 1;
+        storyState.startAt = performance.now() / 1000;
+        sfxPop();
+        renderStorySlide();
+      } else {
+        finishStoryEvent(false);
+      }
+    }
+
+    function generateCertificateDataUrl() {
+      const c = document.createElement('canvas');
+      c.width = 720; c.height = 920;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+
+      // Outer wood frame & warm parchment
+      g.fillStyle = '#4a2416'; g.fillRect(0, 0, 720, 920);
+      g.fillStyle = '#c98c53'; g.fillRect(14, 14, 692, 892);
+      g.fillStyle = '#4a2416'; g.fillRect(26, 26, 668, 868);
+      g.fillStyle = '#fff7e3'; g.fillRect(34, 34, 652, 852);
+      // Inner gold border
+      g.strokeStyle = '#d49617'; g.lineWidth = 4; g.strokeRect(48, 48, 624, 824);
+
+      // Starry night festival banner
+      g.fillStyle = '#1b2045'; g.fillRect(62, 62, 596, 152);
+      g.strokeStyle = '#ffd166'; g.lineWidth = 3; g.strokeRect(62, 62, 596, 152);
+      for (let i = 0; i < 36; i++) {
+        g.fillStyle = i % 3 === 0 ? '#ffd166' : '#fff8d6';
+        g.fillRect(74 + ((i * 53) % 572), 72 + ((i * 29) % 130), i % 4 === 0 ? 4 : 2, i % 4 === 0 ? 4 : 2);
+      }
+
+      g.textAlign = 'center';
+      g.fillStyle = '#ffe082';
+      g.font = 'bold 24px "Jua", "Noto Sans KR", sans-serif';
+      g.fillText(L('✨ 도도팜 대축제 공식 인증서 ✨','✨ DODO FARM GRAND FESTIVAL ✨'), 360, 114);
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 46px "Jua", "Noto Sans KR", sans-serif';
+      g.fillText((state.farmName || 'Dodo Farm').slice(0, 14), 360, 174);
+      g.fillStyle = '#c7d9ff';
+      g.font = 'bold 18px "Noto Sans KR", sans-serif';
+      g.fillText(L('STORY CLEAR · 전설의 목장 인증','STORY CLEAR · CERTIFIED LEGEND RANCH'), 360, 202);
+
+      // Pure Breeder Ribbon
+      g.fillStyle = '#ffe066'; g.fillRect(160, 236, 400, 44);
+      g.strokeStyle = '#8c5328'; g.lineWidth = 3; g.strokeRect(160, 236, 400, 44);
+      g.fillStyle = '#4a2416';
+      g.font = 'bold 22px "Jua", "Noto Sans KR", sans-serif';
+      g.fillText(L('👑 순수 번식 마스터 · 전설 4종 완성','👑 PURE BREEDER · 4/4 LEGENDARIES'), 360, 266);
+
+      // 4 Legendary Pixel Sprite Medallions
+      const cards = [
+        { sp:'pig_adult',          pal:PALETTES.pig.golden,      label:L('👑 황금 돼지','👑 Golden Pig') },
+        { sp:'sheep_candy_fluffy', pal:PALETTES.sheep.candy,     label:L('🍬 사탕 양','🍬 Candy Sheep') },
+        { sp:'chicken_adult',      pal:PALETTES.chicken.phoenix, label:L('🔥 불사조 닭','🔥 Phoenix Hen') },
+        { sp:'cow_adult',          pal:PALETTES.cow.galaxy,      label:L('🌠 은하 젖소','🌠 Galaxy Cow') }
+      ];
+      cards.forEach((cd, idx) => {
+        const col = idx % 2, row = Math.floor(idx / 2);
+        const bx = 78 + col * 294, by = 304 + row * 156;
+        g.fillStyle = '#fff0c7'; g.fillRect(bx, by, 270, 138);
+        g.strokeStyle = '#b87300'; g.lineWidth = 3; g.strokeRect(bx, by, 270, 138);
+        drawSpriteOnCtx(g, SPRITES[cd.sp], bx + 135, by + 98, cd.pal, 4, false, 'happy');
+        g.fillStyle = '#4a2416';
+        g.font = 'bold 20px "Jua", "Noto Sans KR", sans-serif';
+        g.fillText(cd.label, bx + 135, by + 126);
+      });
+
+      // Stats Grid
+      const clearDay = state.story.completedDay || state.day;
+      const stats = [
+        { k: L('클리어 일수','CLEARED ON'), v: `Day ${clearDay}`, c: '#c24136' },
+        { k: L('최종 점수','FARM SCORE'), v: `${getFarmScore().toLocaleString()}${L('점','pt')}`, c: '#9c6311' },
+        { k: L('축사 복원','BARNS OPEN'), v: '8 / 8', c: '#2f7a24' }
+      ];
+      stats.forEach((st, idx) => {
+        const bx = 78 + idx * 194, by = 634;
+        g.fillStyle = '#fffdf7'; g.fillRect(bx, by, 176, 94);
+        g.strokeStyle = '#ba8149'; g.lineWidth = 3; g.strokeRect(bx, by, 176, 94);
+        g.fillStyle = '#7a523e'; g.font = 'bold 16px "Noto Sans KR", sans-serif';
+        g.fillText(st.k, bx + 88, by + 32);
+        g.fillStyle = st.c; g.font = 'bold 30px "Jua", "Noto Sans KR", sans-serif';
+        g.fillText(st.v, bx + 88, by + 74);
+      });
+
+      // Grandma seal & date
+      const d = new Date(state.story.completedAt || Date.now());
+      const dateStr = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+      g.fillStyle = '#593224';
+      g.font = 'bold 20px "Jua", "Noto Sans KR", sans-serif';
+      g.fillText(L('"내 젊은 시절보다 훨씬 눈부신 목장이구나!" — 할머니','"Even grander than I ever dreamed!" — Grandma'), 360, 782);
+      g.fillStyle = '#8c6b54';
+      g.font = 'bold 16px "Noto Sans KR", sans-serif';
+      g.fillText(`${L('인증일','Certified')}: ${dateStr}  ·  Dodo Farm v2.7`, 360, 826);
+
+      return c.toDataURL('image/png');
+    }
+
+    function openCertificateModal(showEndlessNotice = false) {
+      const dataUrl = generateCertificateDataUrl();
+      window._lastCertUrl = dataUrl;
+      const notice = showEndlessNotice
+        ? `<div class="festival-card rounded-xl p-2 text-center text-[11px] font-bold text-[#8a5200]">👑 ${L('이제 [무한 모드]가 열렸어요! 맵 중앙에 황금 기념비가 세워졌습니다!','[Endless Mode] unlocked! A Golden Monument now stands on your farm!')}</div>`
+        : '';
+      openModal(L('📸 대축제 완주 인증 카드','📸 Grand Festival Certificate'), `
+        ${notice}
+        <div class="rounded-xl overflow-hidden border-2 border-[#4a2416] shadow-md bg-[#4a2416]">
+          <img src="${dataUrl}" alt="Certificate" class="w-full h-auto block" />
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 pt-1">
+          <button onclick="downloadCertificatePng()" class="wood-btn wood-btn-green rounded-xl py-2 font-title text-xs">💾 ${L('이미지 저장 (PNG)','Save Image (PNG)')}</button>
+          <button onclick="closeModal()" class="wood-btn rounded-xl py-2 font-title text-xs">✨ ${L('무한 모드 계속하기','Endless Mode')}</button>
+        </div>
+      `);
+    }
+
+    window.downloadCertificatePng = () => {
+      const url = window._lastCertUrl || generateCertificateDataUrl();
+      const a = document.createElement('a');
+      const safeName = (state.farmName || 'dodo-farm').replace(/[^a-zA-Z0-9가-힣_-]/g, '_');
+      a.href = url;
+      a.download = `${safeName}_festival_certificate.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+      sfxChime();
+      spawnPopup(L('📸 인증 카드가 저장되었어요!','📸 Certificate saved!'), 50, 22);
+    };
+
+    function openStoryJournalModal() {
+      const t1 = getTier1UnlockCount(), tAll = getTotalBarnUnlockCount(), lCnt = getLegendaryBredCount();
+      const ch1Done = areAllTier1BarnsUnlocked(), ch2Done = areAll8BarnsUnlocked(), ch3Done = lCnt >= 4;
+      const nextB = getNextLockedBarn();
+
+      const ch1Html = `
+        <div class="${ch1Done?'bg-[#eef9e8] border-[#54943f]':'cream-pill'} border-2 rounded-xl p-2.5 space-y-1">
+          <div class="flex items-center justify-between font-bold text-xs">
+            <span>${ch1Done?'✅':'1️⃣'} ${L('챕터 1 · 4종 1축사 복원','Ch. 1 · Restore 4 Starter Barns')}</span>
+            <span class="${ch1Done?'text-[#2f7a24]':'text-[#c24136]'}">${t1}/4</span>
+          </div>
+          <div class="text-[10px] text-[#6e4a35]">${BARN_UNLOCK_ORDER.slice(0,4).map(x => `${isBarnUnlockedById(x.id)?'✅':'🔒'} ${tx(x.name)}`).join(' → ')}</div>
+        </div>`;
+
+      const ch2Html = `
+        <div class="${ch2Done?'bg-[#eef9e8] border-[#54943f]':'cream-pill'} border-2 rounded-xl p-2.5 space-y-1 ${!ch1Done?'opacity-75':''}">
+          <div class="flex items-center justify-between font-bold text-xs">
+            <span>${ch2Done?'✅':'2️⃣'} ${L('챕터 2 · 8축사 전부 해금','Ch. 2 · Unlock All 8 Barns')}</span>
+            <span class="${ch2Done?'text-[#2f7a24]':'text-[#c24136]'}">${tAll}/8</span>
+          </div>
+          <div class="text-[10px] text-[#6e4a35]">${BARN_UNLOCK_ORDER.slice(4).map(x => `${isBarnUnlockedById(x.id)?'✅':'🔒'} ${tx(x.name)}`).join(' → ')}</div>
+          ${nextB ? `<div class="text-[10px] font-bold text-[#9c5a11] pt-0.5">⭐ ${L(`다음 해금 순서: ${tx(nextB.name)} (상점 🛠️ 도구·증축)`,`Next in order: ${tx(nextB.name)} (Shop 🛠️ Tools)`)}</div>` : ''}
+        </div>`;
+
+      const legCards = LEGENDARY_SPECIES.map(lg => {
+        const got = Boolean(state.story?.legendariesBred?.[lg.species]);
+        return `<div class="${got?'festival-card':'cream-pill opacity-85'} rounded-lg p-2 text-center space-y-0.5">
+          <div class="text-lg leading-none">${got ? lg.icon : '❓'}</div>
+          <div class="font-bold text-[11px] ${got?'text-[#8a4d00]':'text-[#7a5f50]'}">${got ? tx(lg.name) : '???'}</div>
+          <div class="text-[9px] text-[#6e4a35]">${got ? L('✨ 번식 완료!','✨ Bred!') : tx(lg.tip)}</div>
+        </div>`;
+      }).join('');
+
+      const ch3Html = `
+        <div class="${ch3Done?'festival-card':'cream-pill'} rounded-xl p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between font-bold text-xs">
+            <span>${ch3Done?'👑':'3️⃣'} ${L('최종 목표 · 직접 번식 전설 4종','Final Goal · Breed 4 Legendaries')}</span>
+            <span class="${ch3Done?'text-[#b85a00]':'text-[#c24136]'}">${lCnt}/4</span>
+          </div>
+          <p class="text-[10px] text-[#6e4a35]">${L('전설 가축은 상점에서 살 수 없고, 농장에서 <b>직접 출산/부화</b>해야 해요! 한 번이라도 태어나면 도감에 영구 기록돼요.','Legendaries cannot be bought — they must be <b>born or hatched on your farm</b>! Once born, they are recorded forever.')}</p>
+          <div class="grid grid-cols-2 gap-1.5">${legCards}</div>
+        </div>`;
+
+      let actionRow = '';
+      if (state.story.festivalSeen) {
+        actionRow = `
+          <div class="grid grid-cols-2 gap-1.5 pt-1">
+            <button onclick="openCertificateFromJournal()" class="wood-btn wood-btn-green rounded-xl py-2 text-xs font-bold">📸 ${L('인증 카드 보기','View Certificate')}</button>
+            <button onclick="replayFestivalFromJournal()" class="wood-btn rounded-xl py-2 text-xs font-bold">🎪 ${L('대축제 다시 보기','Replay Festival')}</button>
+          </div>`;
+      } else if (isFestivalReady()) {
+        actionRow = `<button onclick="launchFestivalFromJournal()" class="festival-ready-btn w-full rounded-xl py-2.5 font-title text-sm font-bold">🎪 ${L('도도팜 대축제 열기!','Open Grand Festival!')}</button>`;
+      }
+
+      const devBox = (ENABLE_DEV_CODE && state.devMode) ? `
+        <div class="cream-pill rounded-xl p-2 space-y-1.5 border-[#693cb5]">
+          <div class="font-bold text-[11px] text-[#693cb5]">🧪 ${L('개발자 컷신 바로 보기','Dev Cutscene Tester')}</div>
+          <div class="grid grid-cols-4 gap-1">
+            <button onclick="devPlayStory('intro')" class="wood-btn wood-btn-dev rounded-lg py-1 text-[10px] font-bold">🎬 ${L('오프닝','Intro')}</button>
+            <button onclick="devPlayStory('ch1')" class="wood-btn wood-btn-dev rounded-lg py-1 text-[10px] font-bold">🎉 ${L('챕터1','Ch.1')}</button>
+            <button onclick="devPlayStory('ch2')" class="wood-btn wood-btn-dev rounded-lg py-1 text-[10px] font-bold">📞 ${L('챕터2','Ch.2')}</button>
+            <button onclick="devTestFestival()" class="wood-btn wood-btn-dev rounded-lg py-1 text-[10px] font-bold">🎪 ${L('대축제','Fest')}</button>
+          </div>
+        </div>` : '';
+      const introBtn = `<div class="pt-1 flex justify-end"><button onclick="replayIntroFromJournal()" class="wood-btn rounded-lg px-2.5 py-1 text-[10px] font-bold">📜 ${L('오프닝 다시 보기','Replay Opening')}</button></div>`;
+      openModal(`📖 ${escHtml(state.farmName)} · ${L('목표 수첩','Story Journal')}`, ch1Html + ch2Html + ch3Html + actionRow + devBox + introBtn);
+    }
+    window.openCertificateFromJournal = () => { closeModal(); openCertificateModal(false); };
+    window.replayFestivalFromJournal = () => { closeModal(); startStoryEvent('festival', true); };
+    window.launchFestivalFromJournal = () => { closeModal(); startStoryEvent('festival', false); };
+    window.replayIntroFromJournal = () => { closeModal(); startStoryEvent('intro', true); };
 
     // ==================== 10. LISTENERS & BOOTSTRAP ====================
     document.getElementById('btnBackMap').addEventListener('click', () => enterScene('map'));
@@ -2185,6 +3138,14 @@
         spawnPopup(`${L('분양 완료!','Rehomed!')} +${price}🪙`, 50, 35); onBarnTaskUpdated(currentScene);
       });
     });
+    document.getElementById('btnStoryJournal').addEventListener('click', () => { getAC(); openStoryJournalModal(); });
+    document.getElementById('btnFestivalTrigger').addEventListener('click', () => { getAC(); startStoryEvent('festival', false); });
+    document.getElementById('storyNextBtn').addEventListener('click', () => { getAC(); advanceStorySlide(); });
+    document.getElementById('storySkipBtn').addEventListener('click', () => { getAC(); finishStoryEvent(true); });
+    document.getElementById('storyLangBtn').addEventListener('click', () => {
+      state.lang = isEn() ? 'ko' : 'en'; sfxPop(); saveGame(); applyStaticI18n();
+    });
+    document.getElementById('storyFarmNameInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); advanceStorySlide(); } });
     document.querySelectorAll('.tool-btn').forEach(btn => btn.addEventListener('click', () => { getAC(); setTool(btn.dataset.tool); }));
     window.addEventListener('resize', resizeCanvas);
 
@@ -2199,6 +3160,7 @@
       resizeCanvas(); loadGame(); enterScene('map'); applyStaticI18n();
       pushScoreNow(true).finally(() => fetchOnlineLeaderboard(false));
       requestAnimationFrame(loop);
+      if (!state.story?.introSeen) startStoryEvent('intro', false);
     };
   </script>
 </body>
