@@ -8,18 +8,18 @@
 
 A pixel-art farm game built for portrait phone screens.
 Raise 4 kinds of livestock — pigs, sheep, chickens, and cows — across 8 barns, collect 12 byproducts, and complete village delivery requests to grow your farm.
-It runs from a single [`index.html`](./index.html) file with no install or build step. Every pixel sprite is drawn in code rather than loaded from image files, and sound effects are synthesized in real time with the Web Audio API. Two original BGM tracks switch automatically between the farm map and the barns, and farm rankings are shared live through Firebase Realtime Database.
+It runs from a single [`index.html`](./index.html) file with no install or build step. Every pixel sprite is drawn in code rather than loaded from image files, and sound effects are synthesized in real time with the Web Audio API. Two original BGM tracks switch automatically between the farm map and the barns, and farm rankings are shared live through Firebase Realtime Database. It also includes a story mode (opening, Chapter 1 & 2 cutscenes, Grand Festival ending), a clear certificate you can save as PNG, and Endless Mode.
 
 > **📢 Deployment status — Public (GitHub Pages)**
 > GitHub Pages deploys automatically from the root of the `main` branch. Play right away at the permanent address **https://doooodo.github.io/dodo-farm/**.
-> If an older screen shows up, it is **cache**: append `?v=b97486a` (latest commit that changed the game itself) to the URL and refresh.
+> If an older screen shows up, it is **cache**: append `?v=cf47aaf` (latest commit that changed the game itself) to the URL and refresh.
 > *(Tailwind CSS and Google Fonts load from CDNs, so an internet connection is needed. BGM files are loaded straight from the `audio/` folder in this repository.)*
 
-- **Version:** v2.6.1 — Korean / English
+- **Version:** v2.7 — Korean / English
 - **Main file:** [`index.html`](./index.html) — HTML · CSS · JavaScript in one file (no external build)
 - **Screen target:** Portrait phones (touch) first · playable on landscape screens and desktops too
 - **Sound:** 2 original BGM tracks (farm map / inside barns) + 12 Web Audio API synthesized SFX
-- **Save:** Browser `localStorage` (`dodo_farm_v2_6_1`) — auto-save every 8 seconds + save on every action, with automatic migration from older saves
+- **Save:** Browser `localStorage` (`dodo_farm_v2_7`) — auto-save every 8 seconds + save on every action, with automatic migration from older saves
 - **Live ranking:** Connected automatically through Firebase Realtime Database with an anonymous player ID (`dodo_farm_player_id`)
 
 ## ✨ Key Features
@@ -33,6 +33,7 @@ It runs from a single [`index.html`](./index.html) file with no install or build
 - **🏪 Farm shop with 3 tabs** — `🛠️ Tools & Expansions` (barn unlocks/expansions, 7 upgrades, treats), `🐷 Livestock Market` (baby/adult × 3 variants), and `👷 Helpers` (cleaning robot, feed/water helper, bath/grooming helper).
 - **👷 Auto helpers** — Assign one per barn and they handle sweeping (+coins), filling troughs and water, bathing, brushing, changing water, and chasing flies every 3 seconds.
 - **🏆 Farm Ranking & Settings** — Two ranking tabs: `🌐 Live Ranking` (Firebase real-time ranking against other players) and `🏡 Village NPC` (8 NPC rivals vs. your farm). Settings let you rename your farm (tap the wooden signboard, up to 14 chars) and animals (up to 12 chars), toggle 🎵 BGM and 🔊 SFX, use the dev test code, and reset your save.
+- **📖 Story Mode & Ending** — Your first launch plays a prologue cutscene that starts with Grandma's phone call (city night → call with Grandma → name your farm → bus to the countryside → arrival at the farm), followed by cutscenes and rewards at each milestone: restoring the 4 starter barns (Chapter 1), unlocking all 8 barns (Chapter 2), and breeding all 4 legendaries on your own farm (final goal). Once all 4 legendaries are bred, a `🎪 Open Festival!` button appears for the Grand Festival ending → ending credits → 📸 Clear Certificate (PNG save) → 👑 Endless Mode.
 - **🎵 Sound & BGM** — The main BGM plays on the farm map and the barn BGM plays inside barns, switching automatically. Use the top `🎵` and `🔊` buttons to toggle each on or off right away.
 - **🌐 Korean / English** — Tap `🌐 EN` (or `🌐 한`) in the top bar to switch every UI string instantly (saved).
 - **📱 Portrait phone optimization** — The canvas picks its logical resolution and pixel scale (2–5×) to fit the screen, and switches the map layout to a wider arrangement in landscape.
@@ -136,6 +137,21 @@ Numbers in parentheses are the base price per byproduct. (Delivery coin reward =
 | 🥕 Feed/Water Helper | 750🪙 | Refills the trough whenever an animal is hungry (and the water bucket for cows) |
 | 🫧 Bath/Brush/Brush/Water Helper | 900🪙 | Pig baths, sheep brushing, chicken water changes, cow back scratches & fly swatting |
 
+## 📖 Story Mode & Ending
+
+On first launch a prologue cutscene opens automatically with Grandma's phone call. Skip any cutscene with `Skip ⏭️`, and switch languages mid-cutscene with the `🌐 EN` button.
+
+| Stage | When it opens | Content · Reward |
+| --- | --- | --- |
+| 📖 Prologue (Opening) | First launch | Gray city night → Grandma's call → name your farm (up to 14 chars, `Dodo Farm` if left blank) → bus to the countryside → arrival at the farm |
+| 🎉 Chapter 1 | Restore all 4 starter barns (Pig · Sheep · Chicken · Cow Barn 1) | Villagers cutscene + 300🪙 coins · 🍓 treats ×3 · +60 fame |
+| 📞 Chapter 2 | Unlock all 8 barns | Grandma's call cutscene + 🍓 treats ×5 · +120 fame · legendary odds UP |
+| 🎪 Grand Festival ending | Breed all 4 legendaries (Golden Pig · Candy Sheep · Phoenix Hen · Galaxy Cow) yourself | The map's `🎪 Open Festival!` button → festival cutscene → ending credits → 📸 Grand Festival Certificate → 👑 Endless Mode unlocked |
+
+- **Ending credits · Clear certificate** — Shows the clear day, final farm score, and records for the 4 legendaries and 8 restored barns. Save the certificate as a PNG with `💾 Save Image (PNG)`. The clear bonus is +300 fame (+300 score), granted only once on the first clear, so the credits and the certificate show the same final score.
+- **👑 Endless Mode** — Your farm continues after clearing the story. A golden monument and festival bunting decorate the center of the map, and the 📖 journal button at the top-right of the map becomes `👑 Endless`.
+- **📖 Story Journal** — Tap the 📖 journal button at the top-right of the map to see Chapter 1 · 2 · final goal progress, the 4-legendary collection, and buttons for `📸 View Certificate` · `🎪 Replay Festival` · `📜 Replay Opening`.
+
 ## 🏆 Farm Ranking & Settings
 
 Tap `🏆 Ranking · Settings` (or `🏆 #rank` in the top HUD) to open two ranking tabs and the settings.
@@ -145,7 +161,7 @@ Tap `🏆 Ranking · Settings` (or `🏆 #rank` in the top HUD) to open two rank
   - A status line shows `🟢 Live synced · N farms` or `⚠️ Offline (showing local score)`, and `🔄 Refresh` reloads the latest standings. The top 50 farms plus your own row are listed, each with `Day N · 🐾 animals`.
   - The top HUD rank badge follows the live ranking too (falling back to the Village NPC ranking when the server is unreachable).
   - Resetting your save deletes your old ranking record and starts fresh with a new anonymous ID.
-- **🏡 Village NPC** — 8 NPC rivals + your farm ranked by score, showing how many points remain until the next rank.
+- **🏡 Village NPC** — 8 NPC rivals + your farm ranked by score, showing how many points remain until the next rank. A tied score is shown as `🤝 It's a tie!`.
 - **Score formula** — `fame + (coins ÷ 10) + animals × 15 + rare-or-better animals × 30 + unlocked barn bonuses (60–130)`
 - **Settings** — 🏡 Rename farm, 🎵 BGM on/off, 🔊 SFX on/off, 🔑 dev test code, 🗑️ Reset save
 
@@ -162,13 +178,16 @@ Tap `🏆 Ranking · Settings` (or `🏆 #rank` in the top HUD) to open two rank
 | Top `🔊` button | Toggle SFX on / off (`🔊` ↔ `🔇`) |
 | Tap the wooden signboard | Rename farm (up to 14 chars) |
 | Top `🌐 EN` / `🌐 한` | Switch Korean ↔ English |
+| Map top-right 📖 journal | Open the Story Journal (progress · legendary collection · certificate · replay cutscenes) |
+| Map top `🎪 Open Festival!` | Start the Grand Festival ending after breeding all 4 legendaries |
+| `Skip ⏭️` | Skip the story cutscene being shown |
 | `🌙 Lights Out` / `☀️ Next Day` | Progress sunset → night → next morning |
 
 ## 🗂️ Folder Structure
 
 ```
 .
-├── index.html                    # Dodo Farm v2.6.1 — the game itself (HTML + CSS + JS in one file)
+├── index.html                    # Dodo Farm v2.7 — the game itself (HTML + CSS + JS in one file)
 ├── audio/
 │   ├── dodo-farm-main-bgm.mp3    # Original BGM · farm main map (69 sec)
 │   └── dodo-farm-barn-bgm.mp3    # Original BGM · inside barns (60 sec)
@@ -210,7 +229,7 @@ npm run lint
 - **UI** — Tailwind CSS (CDN) + hand-written wooden-theme CSS, with `Jua` · `Noto Sans KR` from Google Fonts
 - **Sound** — 12 Web Audio API synthesized SFX (jump · pop · scrub · brush · shear · milk · swat · splash · munch · sweep · chime · lullaby) + 2 scene-switching BGM tracks played through `HTMLAudioElement`
 - **Live ranking** — Firebase Realtime Database REST API (`fetch`, no SDK) storing and reading anonymous farm name · score · day · animal count
-- **Storage** — JSON in `localStorage`, auto-migrating old save keys (`dodo_farm_v2_6` … `dodo_farm_v1_4`)
+- **Storage** — JSON in `localStorage`, auto-migrating old save keys (`dodo_farm_v2_6_1` … `dodo_farm_v1_4`)
 - **Languages** — Built-in KR / EN string table, instant toggle and save from the top bar
 - **Local dev tooling** — `server.mjs` (static server · MP3 Range 206) · `build.mjs` (syntax check + `dist/` copy) · `package.json` (npm scripts), no external packages
 
@@ -236,7 +255,7 @@ npm run lint
 
 ## 💾 Save Data
 
-- Stored in browser `localStorage` under the key `dodo_farm_v2_6_1`. Auto-saved every 8 seconds and immediately on every action.
+- Stored in browser `localStorage` under the key `dodo_farm_v2_7`. Auto-saved every 8 seconds and immediately on every action. Older saves (`dodo_farm_v2_6_1` … `dodo_farm_v1_4`) migrate automatically.
 - The anonymous player ID is kept separately in `localStorage` under `dodo_farm_player_id` and is used for live ranking sync.
-- Daily settlement · animal growth · birth · hatching results and sound settings (BGM · SFX on/off) are all saved. Start over from `🏆 Ranking · Settings → 🗑️ Reset Save` — resetting also deletes your record from the live ranking and creates a new anonymous ID.
-- **🔑 Dev test code** — Enter the code in `🏆 Ranking · Settings` to turn on test mode: all 8 barns unlocked + coins · treats · byproducts granted + a top `⚡ Skip Turn` button.
+- Daily settlement · animal growth · birth · hatching results, story progress (opening · chapters · legendary collection · festival clear), and sound settings (BGM · SFX on/off) are all saved. Start over from `🏆 Ranking · Settings → 🗑️ Reset Save` — resetting also deletes your record from the live ranking and creates a new anonymous ID.
+- **🔑 Dev test code** — Enter the code in `🏆 Ranking · Settings` to turn on test mode: all 8 barns unlocked + coins · treats · byproducts granted + a top `⚡ Skip Turn` button. In test mode the 📖 journal also shows quick-play buttons for the `🎬 Opening` · `🎉 Ch.1` · `📞 Ch.2` · `🎪 Festival` cutscenes.
