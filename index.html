@@ -981,6 +981,7 @@
         ch1Shown: false,
         ch2Shown: false,
         festivalSeen: false,
+        festivalRewardGranted: false,
         completedDay: null,
         completedAt: null,
         legendariesBred: { pig:false, sheep:false, chicken:false, cow:false },
@@ -1078,6 +1079,7 @@
         legendariesBred: { ...defStory.legendariesBred, ...(p.story?.legendariesBred || {}) },
         breedPity: { ...defStory.breedPity, ...(p.story?.breedPity || {}) }
       };
+      if (p.story.festivalSeen || p.story.completedAt) p.story.festivalRewardGranted = true;
       if (!hadStory) {
         p.story.introSeen = true;
         p.story.ch1Shown = Boolean(p.upgrades.sheep1Unlocked && p.upgrades.chicken1Unlocked && p.upgrades.cow1Unlocked);
@@ -2237,9 +2239,12 @@
       const isOnline = rankTab === 'online';
       const lb = isOnline ? getOnlineLeaderboard() : getLeaderboard();
       const my = lb.findIndex(r => r.isMe), next = my > 0 ? lb[my - 1] : null;
-      const gap = next ? (next.score - lb[my].score).toLocaleString() : '0';
+      const gapVal = next ? (next.score - lb[my].score) : 0;
+      const gap = gapVal.toLocaleString();
       const tip = next
-        ? L(`다음 순위(${escHtml(next.name)})까지 <b>${gap}점</b> 남았어요!`,`<b>${gap} pts</b> to pass ${escHtml(next.name)}!`)
+        ? (gapVal <= 0
+            ? L('🤝 동점이에요! 바로 위 순위와 같은 점수예요.','🤝 It\'s a tie! You\'re tied with the rank above.')
+            : L(`다음 순위(${escHtml(next.name)})까지 <b>${gap}점</b> 남았어요!`,`<b>${gap} pts</b> to pass ${escHtml(next.name)}!`))
         : (isOnline
             ? L('🎉 축하해요! 실시간 랭킹 1등이에요!','🎉 You are #1 on the live leaderboard!')
             : L('🎉 축하해요! 우리 농장이 마을 1등이에요!','🎉 You are #1 in the village!'));
@@ -2266,7 +2271,7 @@
       if (my >= 50) displayList.push(lb[my]);
       const rows = displayList.map((r, idx) => {
         const rankNum = (my >= 50 && idx === displayList.length - 1) ? my + 1 : idx + 1;
-        return `<div class="${r.isMe?'bg-[#ffe8b3] border-[#c24136]':'bg-[#fff6e2] border-[#ba8149]'} border-2 rounded-xl px-2.5 py-1.5 flex items-center justify-between"><div class="flex items-center gap-2 min-w-0"><span class="font-title w-7 text-center text-sm shrink-0 ${rankNum<=3?'text-[#c24136]':''}">${isEn()?`#${rankNum}`:`${rankNum}위`}</span><div class="min-w-0"><div class="font-bold text-xs truncate">${escHtml(r.name)}</div><div class="text-[10px] text-[#7a523e] truncate">${escHtml(r.title)}</div></div></div><span class="font-bold text-xs text-[#9c6311] shrink-0 ml-1">${r.score.toLocaleString()}${L('점','pt')}</span></div>`;
+        return `<div class="${r.isMe?'bg-[#ffe8b3] border-[#c24136]':'bg-[#fff6e2] border-[#ba8149]'} border-2 rounded-xl px-2.5 py-1.5 flex items-center justify-between"><div class="flex items-center gap-2 min-w-0"><span class="font-title min-w-7 whitespace-nowrap text-center text-sm shrink-0 ${rankNum<=3?'text-[#c24136]':''}">${isEn()?`#${rankNum}`:`${rankNum}위`}</span><div class="min-w-0"><div class="font-bold text-xs truncate">${escHtml(r.name)}</div><div class="text-[10px] text-[#7a523e] truncate">${escHtml(r.title)}</div></div></div><span class="font-bold text-xs text-[#9c6311] shrink-0 ml-1">${r.score.toLocaleString()}${L('점','pt')}</span></div>`;
       }).join('');
 
       const farmNameRow = `<div class="cream-pill rounded-xl p-2.5 mt-2.5 flex items-center justify-between gap-2"><div class="min-w-0"><div class="font-bold text-xs text-[#4a2416]">${L('🏡 농장 이름','🏡 Farm Name')}</div><div class="text-[11px] text-[#7a523e] truncate">${escHtml(state.farmName || 'Dodo Farm')}</div></div><button onclick="openFarmRenameModal()" class="wood-btn rounded-lg px-3 py-1 text-[11px] font-bold shrink-0">${L('✏️ 변경','✏️ Edit')}</button></div>`;
@@ -2749,6 +2754,13 @@
       storyState.rafId = requestAnimationFrame(tickStoryLoop);
     }
 
+    function grantFestivalRewardOnce() {
+      if (!state?.story || state.story.festivalRewardGranted) return false;
+      state.story.festivalRewardGranted = true;
+      state.fame += 300;
+      return true;
+    }
+
     function renderStorySlide() {
       const slide = storyState.slides[storyState.idx];
       if (!slide) return;
@@ -2777,6 +2789,8 @@
       } else if (slide.isCredits) {
         inputWrap.classList.add('hidden');
         creditsBox.classList.remove('hidden');
+        // Award the festival clear bonus (+300 fame) before rendering the credits, so the credits score matches the certificate score.
+        if (storyState.eventId === 'festival' && grantFestivalRewardOnce()) { saveGame(); updateHUD(); }
         const clearDay = state.story.completedDay || state.day;
         creditsBox.innerHTML = `
           <div class="festival-card rounded-xl p-3 text-center space-y-1.5">
@@ -2842,10 +2856,10 @@
         }
       } else if (ev === 'festival') {
         const firstClear = !state.story.festivalSeen;
+        grantFestivalRewardOnce();
         state.story.festivalSeen = true;
         if (!state.story.completedDay) state.story.completedDay = state.day;
         if (!state.story.completedAt) state.story.completedAt = Date.now();
-        if (firstClear) state.fame += 300;
         saveGame(); syncScoreToFirebase(true); updateHUD();
         if (!skipped) openCertificateModal(firstClear);
       }
